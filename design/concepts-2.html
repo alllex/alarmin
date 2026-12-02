@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alarmin AM/PM concepts</title>
+<style>
+  :root {
+    /* page */
+    --page: #eceef4;
+    --text: #1a1b20;
+    --muted: #5b5e66;
+    --frame: #1b1b1e;
+    --frame-edge: #3a3b40;
+    /* app (M3-ish neutral + one accent), same tokens as round 1 */
+    --surface: #f9f9ff;
+    --on-surface: #1a1b20;
+    --on-sv: #44474f;
+    --outline: #74777f;
+    --outline-v: #c4c6d0;
+    --primary: #2d4574;
+    --on-primary: #ffffff;
+    --sel: rgba(45, 69, 116, 0.2);
+    --tone: #e8e9f1;
+    --seg: #d8e2ff;
+    --menu: #eceef6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0c0f;
+      --text: #e2e2e9;
+      --muted: #a3a6ae;
+      --frame: #000000;
+      --frame-edge: #3c3d42;
+      --surface: #111318;
+      --on-surface: #e2e2e9;
+      --on-sv: #c4c6d0;
+      --outline: #8e9099;
+      --outline-v: #44474e;
+      --primary: #aac7ff;
+      --on-primary: #0a305f;
+      --sel: rgba(170, 199, 255, 0.2);
+      --tone: #1e2025;
+      --seg: #2b4678;
+      --menu: #282a2f;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--text);
+    font-family: Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 32px 16px 64px;
+  }
+  header.page { max-width: 1100px; margin: 0 auto 32px; }
+  header.page h1 { font-size: 24px; margin: 0 0 8px; font-weight: 700; }
+  header.page p { margin: 0 0 8px; color: var(--muted); line-height: 1.5; max-width: 760px; font-size: 15px; }
+
+  .gallery {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 56px 48px; max-width: 1400px; margin: 0 auto;
+  }
+  figure { margin: 0; width: 656px; max-width: 100%; }
+  .pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
+  .pair > div { width: 316px; }
+  .state { text-align: center; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 10px; }
+  figcaption { margin-top: 16px; padding: 0 4px; }
+  figcaption .tag { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  figcaption h2 { font-size: 17px; margin: 2px 0 6px; }
+  figcaption p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+  /* ---------- phone (unchanged from round 1) ---------- */
+  .phone {
+    width: 316px; padding: 8px; border-radius: 46px;
+    background: var(--frame);
+    box-shadow: 0 0 0 1.5px var(--frame-edge), 0 18px 40px rgba(0,0,0,.18);
+  }
+  .screen {
+    --u: calc(300px / 412);           /* 1 dp at Pixel 9 Pro scale (412 x 915 dp) */
+    width: 300px; height: calc(915 * var(--u));
+    border-radius: 38px; overflow: hidden; position: relative;
+    background: var(--surface); color: var(--on-surface);
+    display: flex; flex-direction: column;
+  }
+  .status {
+    height: calc(40 * var(--u)); flex: none;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 calc(26 * var(--u));
+    font-size: calc(14 * var(--u)); color: var(--on-sv);
+  }
+  .status svg { height: calc(14 * var(--u)); width: auto; fill: var(--on-sv); }
+  .cam {
+    position: absolute; left: 50%; top: calc(10 * var(--u));
+    width: calc(22 * var(--u)); height: calc(22 * var(--u));
+    margin-left: calc(-11 * var(--u)); border-radius: 50%; background: #000;
+  }
+  .navbar { height: calc(24 * var(--u)); flex: none; display: flex; align-items: center; justify-content: center; }
+  .navbar i { width: calc(108 * var(--u)); height: calc(4 * var(--u)); border-radius: 9px; background: var(--on-surface); opacity: .4; }
+
+  .app {
+    flex: 1; min-height: 0; overflow: hidden; position: relative;
+    padding: calc(8 * var(--u)) calc(16 * var(--u)) 0;
+    display: flex; flex-direction: column;
+  }
+  .title {
+    text-align: center; font-weight: 700; position: relative;
+    font-size: calc(24 * var(--u)); line-height: calc(32 * var(--u));
+    padding-bottom: calc(4 * var(--u));
+    color: rgba(128,128,128,.5);
+  }
+  .kebab {
+    position: absolute; right: calc(-4 * var(--u)); top: 0;
+    width: calc(32 * var(--u)); height: calc(32 * var(--u));
+    display: flex; align-items: center; justify-content: center;
+  }
+  .kebab svg { width: calc(18 * var(--u)); height: calc(18 * var(--u)); fill: var(--on-sv); opacity: .55; }
+  .kebab.open { background: var(--tone); border-radius: 50%; }
+  .menu {
+    position: absolute; right: calc(16 * var(--u)); top: calc(42 * var(--u)); z-index: 2;
+    background: var(--menu); border-radius: calc(4 * var(--u));
+    box-shadow: 0 2px 6px rgba(0,0,0,.18), 0 1px 2px rgba(0,0,0,.12);
+    padding: calc(8 * var(--u)) 0; min-width: calc(180 * var(--u));
+  }
+  .menu div {
+    height: calc(48 * var(--u)); padding: 0 calc(16 * var(--u));
+    display: flex; align-items: center; gap: calc(12 * var(--u));
+    font-size: calc(14 * var(--u)); color: var(--on-surface);
+  }
+  .menu svg { width: calc(20 * var(--u)); height: calc(20 * var(--u)); fill: var(--on-sv); }
+
+  .time {
+    text-align: center; font-weight: 700;
+    font-size: calc(64 * var(--u)); line-height: calc(74 * var(--u));
+    font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  }
+  .in {
+    text-align: center; color: var(--on-sv); font-weight: 500;
+    font-size: calc(16 * var(--u)); line-height: calc(24 * var(--u));
+    margin-bottom: calc(8 * var(--u));
+  }
+  .cols { display: flex; gap: calc(16 * var(--u)); flex: none; }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .pill {
+    margin: calc(2 * var(--u));
+    border: calc(1 * var(--u)) solid var(--outline);
+    border-radius: calc(16 * var(--u));
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    font-variant-numeric: tabular-nums;
+    color: var(--on-surface);
+  }
+  .pill.sel { border: calc(2 * var(--u)) solid var(--primary); background: var(--sel); font-weight: 700; }
+  .pill.dim { color: color-mix(in srgb, var(--on-surface) 38%, transparent); border-color: var(--outline-v); }
+  .nowdot {
+    position: absolute; top: calc(7 * var(--u)); left: 50%;
+    width: calc(6 * var(--u)); height: calc(6 * var(--u)); margin-left: calc(-3 * var(--u));
+    border-radius: 50%; background: var(--primary);
+  }
+
+  /* segmented switch */
+  .seg {
+    display: flex; margin: 0 calc(2 * var(--u));
+    border: calc(1 * var(--u)) solid var(--outline); border-radius: 999px; overflow: hidden;
+    font-weight: 500; font-variant-numeric: tabular-nums;
+  }
+  .seg > div { flex: 1; display: flex; align-items: center; justify-content: center; gap: calc(5 * var(--u)); position: relative; }
+  .seg > div + div { border-left: calc(1 * var(--u)) solid var(--outline); }
+  .seg .on { background: var(--seg); font-weight: 700; }
+  .seg .chk { font-size: .85em; }
+  .seg .dot {
+    width: calc(6 * var(--u)); height: calc(6 * var(--u)); border-radius: 50%; background: var(--primary);
+  }
+  .seg .sub { display: block; font-size: calc(10 * var(--u)); font-weight: 500; letter-spacing: .06em; color: var(--on-sv); line-height: 1; }
+  .seg .stack { display: flex; flex-direction: column; align-items: center; gap: calc(3 * var(--u)); }
+
+  .btn {
+    margin: 0 calc(2 * var(--u));
+    border-radius: calc(16 * var(--u)); background: var(--primary); color: var(--on-primary);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Alarmin round 2: AM/PM switch with 24-hour labels</h1>
+  <p>Built on round-1 concept C. The hour grid shows 12 pills at a time, 00–11 in the AM half and 12–23 in the PM
+  half, always with 24-hour labels. The switch sits directly under the hour grid, and the note field is gone, so
+  Set alarm moves down to share the switch's row. Left phone of each pair: now 09:08, alarm 09:10, "in 2m". Right phone:
+  the same moment, PM half, alarm 21:10, "in 12h 2m".</p>
+  <p>Same scale as round 1: phones are drawn at 300 px for 412 dp, so pill sizes are comparable across both rounds
+  (round-1 baseline pills are 44 dp tall).</p>
+</header>
+
+<main class="gallery" id="gallery"></main>
+
+<script>
+  const U = n => `calc(${n} * var(--u))`;
+  const d2 = n => String(n).padStart(2, '0');
+  const range = (a, b, step = 1) => { const r = []; for (let i = a; i < b; i += step) r.push(i); return r; };
+  const NOW_H = 9, NOW_M = 8, SEL_M = 10;
+
+  const statusBar = `
+    <div class="status"><span>9:08</span>
+      <span>
+        <svg viewBox="0 0 50 14"><path d="M0 4.5a12 12 0 0 1 17 0L8.5 14z"/><path d="M22 14L32 2v12z"/><rect x="38" y="1" width="7" height="13" rx="1.5"/></svg>
+      </span>
+    </div><i class="cam"></i>`;
+
+  const kebabSvg = `<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`;
+  const broomSvg = `<svg viewBox="0 0 24 24"><path d="M6 19h12v2H6zM9 4h6v2H9zM5 8h14l-1 9H6z" opacity=".9"/></svg>`;
+
+  function pill(label, o) {
+    const cls = ['pill'];
+    if (o.sel) cls.push('sel');
+    if (o.dim) cls.push('dim');
+    return `<div class="${cls.join(' ')}" style="height:${U(o.h)};font-size:${U(o.fs)}">${o.now ? '<i class="nowdot"></i>' : ''}${label}</div>`;
+  }
+
+  /*
+   * v: { pillH, fs, gap, rowH, btnFs, anchor, menu, nowAware, switch(pm) }
+   * pm: false = AM state (alarm 09:10), true = PM state (alarm 21:10)
+   */
+  function phone(v, pm, menuOpen = false) {
+    const selH = pm ? 21 : 9;
+    const base = pm ? 12 : 0;
+    const hours = range(base, base + 12).map(h => pill(d2(h), {
+      h: v.pillH, fs: v.fs, sel: h === selH,
+      dim: v.nowAware && h < NOW_H,
+      now: v.nowAware && h === NOW_H,
+    }));
+    const minutes = range(0, 60, 5).map(m => pill(d2(m), {
+      h: v.pillH, fs: v.fs, sel: m === SEL_M,
+      dim: v.nowAware && !pm && m <= NOW_M,
+    }));
+    const title = `<div class="title">Alarmin${v.menu ? `<span class="kebab${menuOpen ? ' open' : ''}">${kebabSvg}</span>` : ''}</div>`;
+    const menu = menuOpen ? `<div class="menu"><div>${broomSvg}Clean up alarms</div></div>` : '';
+    const head = `${title}<div class="time">${d2(selH)}:10</div><div class="in">${pm ? 'in 12h 2m' : 'in 2m'}</div>`;
+    const spacer = v.anchor === 'bottom' ? `<div style="flex:1"></div>` : `<div style="height:${U(v.topGap ?? 4)}"></div>`;
+    const row = U(v.rowH);
+    const cols = `
+      <div class="cols">
+        <div class="col">
+          <div class="g2">${hours.join('')}</div>
+          <div style="height:${U(v.gap)}"></div>
+          ${v.switch(pm, row)}
+        </div>
+        <div class="col">
+          <div class="g2">${minutes.join('')}</div>
+          <div style="height:${U(v.gap)}"></div>
+          <div class="btn" style="height:${row};font-size:${U(v.btnFs)}">Set alarm</div>
+        </div>
+      </div>`;
+    const bottom = `<div style="height:${U(v.bottomGap ?? 0)}"></div>`;
+    return `<div class="phone"><div class="screen">${statusBar}
+      <div class="app">${head}${menu}${spacer}${cols}${bottom}</div>
+      <div class="navbar"><i></i></div></div></div>`;
+  }
+
+  /* ---------- variant 1: AM | PM ---------- */
+  const v1 = {
+    pillH: 76, fs: 20, gap: 12, rowH: 60, btnFs: 18, anchor: 'top', topGap: 8, menu: true,
+    switch: (pm, h) => `<div class="seg" style="height:${h};font-size:${U(16)}">
+      <div class="${pm ? '' : 'on'}">${pm ? '' : '<span class="chk">✓</span>'}AM</div>
+      <div class="${pm ? 'on' : ''}">${pm ? '<span class="chk">✓</span>' : ''}PM</div></div>`,
+  };
+
+  /* ---------- variant 2: 00–11 | 12–23 ---------- */
+  const v2 = {
+    pillH: 72, fs: 20, gap: 16, rowH: 64, btnFs: 18, anchor: 'bottom', bottomGap: 16,
+    switch: (pm, h) => `<div class="seg" style="height:${h};font-size:${U(15)}">
+      <div class="${pm ? '' : 'on'}">00–11</div>
+      <div class="${pm ? 'on' : ''}">12–23</div></div>`,
+  };
+
+  /* ---------- variant 3: now-aware switch ---------- */
+  const v3 = {
+    pillH: 92, fs: 22, gap: 12, rowH: 64, btnFs: 18, anchor: 'top', topGap: 4, nowAware: true,
+    switch: (pm, h) => `<div class="seg" style="height:${h};font-size:${U(16)}">
+      <div class="${pm ? '' : 'on'}"><span class="stack"><span>AM</span><span class="sub"><i class="dot" style="display:inline-block;vertical-align:middle;margin-right:${U(3)}"></i>NOW</span></span></div>
+      <div class="${pm ? 'on' : ''}"><span class="stack"><span>PM</span><span class="sub">LATER</span></span></div></div>`,
+  };
+
+  const items = [
+    ['Variant 1', 'Plain AM | PM, Set alarm beside it', v1, true,
+      'The familiar two-segment control under the hours, with Set alarm on the same row so both bottom-row targets sit in one band near the thumb. Pills grow to 76 dp. The rarely used "Clean up alarms" lives behind a faint ⋮ next to the title; the right phone shows it opened.'],
+    ['Variant 2', 'Range-labelled segments, bottom-anchored', v2, false,
+      'The segments read "00–11 | 12–23", so the switch uses the same numbers as the pills and nobody has to map AM/PM onto 24-hour labels. The whole picker is pushed to the bottom of the screen, with free space under the big time, so even the top hour row is a shorter reach.'],
+    ['Variant 3', 'Now-aware switch, biggest pills', v3, false,
+      'The half that contains "now" carries a NOW dot and is the one the app opens on; hours and minutes already past today are dimmed (they mean tomorrow), and the current hour has a dot. The 92 dp pills (about twice the round-1 size) use all the space the note freed.'],
+  ];
+
+  document.getElementById('gallery').innerHTML = items.map(([tag, title, v, menu, text]) =>
+    `<figure>
+      <div class="pair">
+        <div>${phone(v, false)}<div class="state">AM half · 09:10</div></div>
+        <div>${phone(v, true, menu)}<div class="state">PM half · 21:10${menu ? ' · ⋮ menu open' : ''}</div></div>
+      </div>
+      <figcaption><div class="tag">${tag}</div><h2>${title}</h2><p>${text}</p></figcaption>
+    </figure>`
+  ).join('');
+</script>
+</body>
+</html>

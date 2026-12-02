@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- Alarmin launcher mark, K2 from design/logo-concepts-4.html: monochrome silhouette for themed icons -->
+  <g transform="rotate(-12 54 54)">
+    <circle cx="46" cy="54" r="12" fill="none" stroke="#000000" stroke-width="8"/>
+    <rect x="53.5" y="38" width="9" height="32" rx="4.5" fill="#000000"/>
+    <path d="M67.19 42.73A24 24 0 0 1 67.19 65.27" fill="none" stroke="#000000" stroke-width="4" stroke-linecap="round"/>
+    <path d="M73.37 39.45A31 31 0 0 1 73.37 68.55" fill="none" stroke="#000000" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

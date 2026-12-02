@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alarmin last-alarm concepts</title>
+<style>
+  :root {
+    /* page */
+    --page: #eceef4;
+    --text: #1a1b20;
+    --muted: #5b5e66;
+    --frame: #1b1b1e;
+    --frame-edge: #3a3b40;
+    /* app: round-2 tokens, primary nudged to the emulator screenshots */
+    --surface: #f9f8fd;
+    --on-surface: #1a1b20;
+    --on-sv: #44474f;
+    --outline: #74777f;
+    --outline-v: #c4c6d0;
+    --primary: #4a5c8b;
+    --on-primary: #ffffff;
+    --sel: rgba(74, 92, 139, 0.2);
+    --tone: #e8e9f1;
+    --seg: #dae2fb;
+    --menu: #eceef6;
+    /* new for round 3 */
+    --pc: #dae2ff;            /* primary container */
+    --on-pc: #102044;
+    --inv: #2f3036;           /* inverse surface (snackbar) */
+    --on-inv: #f1f0f7;
+    --inv-primary: #b3c5ff;
+    --annot: #d0367a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #0b0c0f;
+      --text: #e2e2e9;
+      --muted: #a3a6ae;
+      --frame: #000000;
+      --frame-edge: #3c3d42;
+      --surface: #121318;
+      --on-surface: #e2e2e9;
+      --on-sv: #c4c6d0;
+      --outline: #8e9099;
+      --outline-v: #44474e;
+      --primary: #b3c5ff;
+      --on-primary: #1a2d5a;
+      --sel: rgba(179, 197, 255, 0.2);
+      --tone: #1f2025;
+      --seg: #33456f;
+      --menu: #282a2f;
+      --pc: #32446f;
+      --on-pc: #dae2ff;
+      --inv: #e2e2e9;
+      --on-inv: #2f3036;
+      --inv-primary: #4a5c8b;
+      --annot: #ff7ab3;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #0b0c0f; --text: #e2e2e9; --muted: #a3a6ae; --frame: #000000; --frame-edge: #3c3d42;
+    --surface: #121318; --on-surface: #e2e2e9; --on-sv: #c4c6d0; --outline: #8e9099; --outline-v: #44474e;
+    --primary: #b3c5ff; --on-primary: #1a2d5a; --sel: rgba(179, 197, 255, 0.2); --tone: #1f2025;
+    --seg: #33456f; --menu: #282a2f; --pc: #32446f; --on-pc: #dae2ff; --inv: #e2e2e9; --on-inv: #2f3036;
+    --inv-primary: #4a5c8b; --annot: #ff7ab3;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--text);
+    font-family: Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 32px 16px 64px;
+  }
+  header.page { max-width: 1060px; margin: 0 auto 40px; }
+  header.page h1 { font-size: 24px; margin: 0 0 8px; font-weight: 700; }
+  header.page p { margin: 0 0 8px; color: var(--muted); line-height: 1.5; max-width: 780px; font-size: 15px; }
+  header.page b { color: var(--text); font-weight: 600; }
+
+  section.concept { max-width: 1060px; margin: 0 auto 72px; }
+  section.concept > .tag { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  section.concept > h2 { font-size: 20px; margin: 2px 0 8px; }
+  section.concept > p { margin: 0 0 8px; font-size: 14px; line-height: 1.55; color: var(--muted); max-width: 820px; }
+  section.concept > p b { color: var(--text); font-weight: 600; }
+  .pick { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px;
+          letter-spacing: .06em; text-transform: uppercase; background: var(--pc); color: var(--on-pc); vertical-align: middle; }
+  h3.outcome { font-size: 14px; font-weight: 600; margin: 28px 0 12px; }
+  h3.outcome span { font-weight: 400; color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 24px 28px; }
+  .row > div { width: 316px; }
+  .state { text-align: center; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 10px; }
+  .note { text-align: center; font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.45; padding: 0 8px; }
+  .aside { width: 316px; align-self: center; font-size: 14px; line-height: 1.55; color: var(--muted); }
+  .aside b { color: var(--text); font-weight: 600; }
+
+  /* ---------- phone (from round 2) ---------- */
+  .phone {
+    width: 316px; padding: 8px; border-radius: 46px;
+    background: var(--frame);
+    box-shadow: 0 0 0 1.5px var(--frame-edge), 0 18px 40px rgba(0,0,0,.18);
+  }
+  .screen {
+    --u: calc(300px / 412);           /* 1 dp at Pixel 9 Pro scale (412 x 915 dp) */
+    width: 300px; height: calc(915 * var(--u));
+    border-radius: 38px; overflow: hidden; position: relative;
+    background: var(--surface); color: var(--on-surface);
+    display: flex; flex-direction: column;
+  }
+  .status {
+    height: calc(40 * var(--u)); flex: none;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 calc(26 * var(--u));
+    font-size: calc(14 * var(--u)); color: var(--on-sv);
+  }
+  .status svg { height: calc(14 * var(--u)); width: auto; fill: var(--on-sv); }
+  .cam {
+    position: absolute; left: 50%; top: calc(10 * var(--u));
+    width: calc(22 * var(--u)); height: calc(22 * var(--u));
+    margin-left: calc(-11 * var(--u)); border-radius: 50%; background: #000;
+  }
+  .navbar { height: calc(24 * var(--u)); flex: none; display: flex; align-items: center; justify-content: center; }
+  .navbar i { width: calc(108 * var(--u)); height: calc(4 * var(--u)); border-radius: 9px; background: var(--on-surface); opacity: .4; }
+
+  .app {
+    flex: 1; min-height: 0; overflow: hidden; position: relative;
+    padding: 0 calc(16 * var(--u));
+    display: flex; flex-direction: column;
+  }
+  .title {
+    height: calc(48 * var(--u)); flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; position: relative;
+    font-size: calc(24 * var(--u));
+    color: rgba(128,128,128,.5);
+  }
+  .kebab {
+    position: absolute; right: calc(-12 * var(--u)); top: 0;
+    width: calc(48 * var(--u)); height: calc(48 * var(--u));
+    display: flex; align-items: center; justify-content: center;
+  }
+  .kebab svg { width: calc(18 * var(--u)); height: calc(18 * var(--u)); fill: var(--on-sv); opacity: .55; }
+
+  .time {
+    text-align: center; font-weight: 700;
+    font-size: calc(64 * var(--u)); line-height: calc(74 * var(--u));
+    font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  }
+  .in {
+    text-align: center; color: var(--on-sv); font-weight: 500;
+    font-size: calc(16 * var(--u)); line-height: calc(24 * var(--u));
+  }
+  .cols { display: flex; gap: calc(16 * var(--u)); flex: none; }
+  .col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .pill {
+    margin: calc(2 * var(--u)); height: calc(76 * var(--u));
+    border: calc(1 * var(--u)) solid var(--outline);
+    border-radius: calc(16 * var(--u));
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(20 * var(--u)); font-variant-numeric: tabular-nums;
+    color: var(--on-surface);
+  }
+  .pill.sel { border: calc(2 * var(--u)) solid var(--primary); background: var(--sel); font-weight: 700; }
+  .seg {
+    display: flex; margin: 0 calc(2 * var(--u)); height: calc(60 * var(--u));
+    border: calc(1 * var(--u)) solid var(--outline); border-radius: 999px; overflow: hidden;
+    font-size: calc(16 * var(--u)); font-weight: 500;
+  }
+  .seg > div { flex: 1; display: flex; align-items: center; justify-content: center; gap: calc(8 * var(--u)); }
+  .seg > div + div { border-left: calc(1 * var(--u)) solid var(--outline); }
+  .seg .on { background: var(--seg); font-weight: 700; }
+  .seg .chk { font-size: .85em; font-weight: 400; }
+  .btn {
+    margin: 0 calc(2 * var(--u)); height: calc(60 * var(--u));
+    border-radius: calc(16 * var(--u)); background: var(--primary); color: var(--on-primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(18 * var(--u)); font-weight: 600;
+  }
+  .ico { width: calc(20 * var(--u)); height: calc(20 * var(--u)); fill: currentColor; flex: none; }
+  .ico.sm { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
+
+  /* ---------- concept A: receipt bar ---------- */
+  .bar {
+    position: absolute; left: calc(16 * var(--u)); right: calc(16 * var(--u)); bottom: calc(16 * var(--u));
+    height: calc(56 * var(--u)); border-radius: calc(16 * var(--u));
+    background: var(--tone); color: var(--on-surface);
+    display: flex; align-items: center; gap: calc(10 * var(--u));
+    padding: 0 calc(6 * var(--u)) 0 calc(16 * var(--u));
+    font-size: calc(15 * var(--u));
+  }
+  .bar.fresh { background: var(--pc); color: var(--on-pc); }
+  .bar.gone { background: transparent; border: calc(1 * var(--u)) dashed var(--outline-v); color: var(--on-sv); }
+  .bar .txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .txt b { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bar .txt .dim { opacity: .72; }
+  .tbtn {
+    flex: none; height: calc(40 * var(--u)); padding: 0 calc(12 * var(--u));
+    border-radius: 999px; display: flex; align-items: center; gap: calc(2 * var(--u));
+    color: var(--primary); font-weight: 600; font-size: calc(14 * var(--u)); white-space: nowrap;
+  }
+  .bar.fresh .tbtn { color: var(--on-pc); }
+  .tbtn.outl { border: calc(1 * var(--u)) solid var(--outline); }
+  s.x { text-decoration-thickness: calc(1.5 * var(--u)); }
+
+  /* ---------- concept B: snackbar + chip ---------- */
+  .snack {
+    position: absolute; left: calc(16 * var(--u)); right: calc(16 * var(--u)); bottom: calc(20 * var(--u));
+    min-height: calc(56 * var(--u)); border-radius: calc(8 * var(--u));
+    background: var(--inv); color: var(--on-inv);
+    box-shadow: 0 3px 8px rgba(0,0,0,.22), 0 1px 3px rgba(0,0,0,.18);
+    display: flex; align-items: center; gap: calc(4 * var(--u));
+    padding: 0 calc(4 * var(--u)) 0 calc(16 * var(--u));
+    font-size: calc(14 * var(--u));
+  }
+  .snack .txt { flex: 1; min-width: 0; line-height: 1.35; padding: calc(8 * var(--u)) 0; }
+  .snack .txt b { font-variant-numeric: tabular-nums; }
+  .snack .act { color: var(--inv-primary); font-weight: 600; padding: 0 calc(10 * var(--u)); height: calc(40 * var(--u)); display: flex; align-items: center; white-space: nowrap; }
+  .snack .close { width: calc(40 * var(--u)); height: calc(40 * var(--u)); display: flex; align-items: center; justify-content: center; opacity: .8; }
+  .chip {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(28 * var(--u));
+    height: calc(40 * var(--u)); border-radius: 999px;
+    border: calc(1 * var(--u)) solid var(--outline);
+    display: flex; align-items: center; white-space: nowrap;
+    font-size: calc(14 * var(--u)); color: var(--on-surface); overflow: hidden;
+  }
+  .chip > span { display: flex; align-items: center; gap: calc(6 * var(--u)); padding: 0 calc(12 * var(--u)); height: 100%; }
+  .chip > span + span { border-left: calc(1 * var(--u)) solid var(--outline-v); color: var(--primary); font-weight: 600; }
+  .chip b { font-variant-numeric: tabular-nums; }
+
+  /* ---------- concept C: header card ---------- */
+  .hcard {
+    height: calc(146 * var(--u)); flex: none; margin: 0 calc(2 * var(--u));
+    border-radius: calc(24 * var(--u)); background: var(--pc); color: var(--on-pc);
+    display: flex; flex-direction: column; align-items: center; position: relative;
+  }
+  .hcard .top {
+    height: calc(44 * var(--u)); align-self: stretch;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 calc(4 * var(--u)) 0 calc(16 * var(--u));
+    font-size: calc(14 * var(--u)); font-weight: 600;
+  }
+  .hcard .top .lbl { display: flex; align-items: center; gap: calc(6 * var(--u)); }
+  .hcard .time { line-height: calc(70 * var(--u)); margin-top: calc(-4 * var(--u)); }
+  .hcard .sub { font-size: calc(15 * var(--u)); font-weight: 500; opacity: .8; }
+  .hcard .tbtn { color: var(--on-pc); }
+  .hcard.gone { background: var(--tone); color: var(--on-sv); }
+  .hcard.gone .time { opacity: .45; }
+  .tchip {
+    height: calc(36 * var(--u)); border-radius: 999px; background: var(--tone);
+    display: flex; align-items: center; gap: calc(6 * var(--u));
+    padding: 0 calc(4 * var(--u)) 0 calc(12 * var(--u));
+    font-size: calc(14 * var(--u)); font-weight: 500; color: var(--on-surface);
+  }
+  .tchip b { font-variant-numeric: tabular-nums; }
+  .tchip .tbtn { height: calc(30 * var(--u)); padding: 0 calc(10 * var(--u)); font-size: calc(13 * var(--u)); }
+
+  /* ---------- annotations ---------- */
+  .dim-gap {
+    position: absolute; right: calc(4 * var(--u));
+    border-left: 1.5px dashed var(--annot);
+  }
+  .dim-gap span {
+    position: absolute; right: calc(6 * var(--u)); top: 50%; transform: translateY(-50%);
+    font-size: 10px; font-weight: 700; color: var(--annot); white-space: nowrap;
+    background: var(--surface); padding: 0 3px; border-radius: 3px;
+  }
+  .ghost-tap {
+    position: absolute; width: calc(44 * var(--u)); height: calc(44 * var(--u)); border-radius: 50%;
+    border: 1.5px solid var(--annot); background: color-mix(in srgb, var(--annot) 14%, transparent);
+  }
+
+  /* ---------- Clock (illustrative, for outcome b) ---------- */
+  .clk { padding: calc(8 * var(--u)) calc(16 * var(--u)); display: flex; flex-direction: column; gap: calc(12 * var(--u)); }
+  .clk h4 { margin: calc(12 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u)); font-size: calc(28 * var(--u)); font-weight: 400; }
+  .acard { border-radius: calc(24 * var(--u)); background: var(--tone); padding: calc(14 * var(--u)) calc(18 * var(--u)); }
+  .acard .r { display: flex; align-items: center; justify-content: space-between; }
+  .acard .t { font-size: calc(46 * var(--u)); font-weight: 400; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .acard .d { font-size: calc(13 * var(--u)); color: var(--on-sv); }
+  .acard.off .t { opacity: .5; }
+  .acard.hl { background: var(--pc); color: var(--on-pc); box-shadow: 0 0 0 calc(2 * var(--u)) var(--primary); }
+  .acard.hl .d { color: inherit; opacity: .8; }
+  .sw { width: calc(52 * var(--u)); height: calc(32 * var(--u)); border-radius: 999px; position: relative; border: calc(2 * var(--u)) solid var(--outline); }
+  .sw::after { content: ""; position: absolute; top: calc(6 * var(--u)); left: calc(6 * var(--u)); width: calc(16 * var(--u)); height: calc(16 * var(--u)); border-radius: 50%; background: var(--outline); }
+  .sw.on { background: var(--primary); border-color: var(--primary); }
+  .sw.on::after { left: auto; right: calc(3 * var(--u)); top: calc(2 * var(--u)); width: calc(24 * var(--u)); height: calc(24 * var(--u)); background: var(--on-primary); }
+  .acard .x { display: flex; align-items: center; gap: calc(8 * var(--u)); margin-top: calc(12 * var(--u)); padding-top: calc(10 * var(--u)); border-top: calc(1 * var(--u)) solid color-mix(in srgb, currentColor 20%, transparent); font-size: calc(14 * var(--u)); }
+
+  .theme-toggle {
+    position: fixed; top: 12px; right: 12px; z-index: 5;
+    border: 1px solid var(--outline-v); background: var(--surface); color: var(--text);
+    border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<button class="theme-toggle" id="themeToggle" type="button">Toggle theme</button>
+<header class="page">
+  <h1>Alarmin round 3: show the last alarm, make it easy to cancel</h1>
+  <p>Request: “Sometimes I fatfinger the wrong alarm. Can it show at the bottom the last setup active alarm, so it’s
+  easy to cancel?” Base layout is the shipped variant 1 (AM | PM beside Set alarm), redrawn from the emulator
+  screenshots at real dp sizes: the picker ends at 714 dp, so on a 412 × 915 dp phone there are about <b>137 dp of
+  empty space</b> below it.</p>
+  <p>Story in every concept: at 20:43 the user sets <b>08:45</b> (in 12h 2m) by mistake. <b>Just set</b> = the screen
+  right after returning from Clock; <b>Idle</b> = app reopened at 23:08 (picker back on its default 23:10, the alarm
+  still upcoming); <b>After cancel</b> = right after tapping Cancel/Undo. Each concept is shown for both possible
+  outcomes: <b>(a)</b> Alarmin can dismiss the alarm itself, and <b>(b)</b> it can only open Clock’s alarm list.</p>
+  <p>Shared rules: the element only describes an alarm <b>set through Alarmin</b>, and it is hidden as soon as that
+  alarm’s time has passed (or after a cancel). A new Set alarm replaces it. Nothing cancellable sits within 60 dp of
+  Set alarm.</p>
+</header>
+
+<main id="concepts"></main>
+
+<script>
+  const U = n => `calc(${n} * var(--u))`;
+  const d2 = n => String(n).padStart(2, '0');
+  const range = (a, b, step = 1) => { const r = []; for (let i = a; i < b; i += step) r.push(i); return r; };
+
+  const icon = {
+    alarmOn: `<svg class="ico" viewBox="0 0 24 24"><path d="M10.54 14.53 8.41 12.4l-1.06 1.06 3.18 3.18 6-6-1.06-1.06zm6.8-12.72 4.6 3.85-1.28 1.53-4.6-3.84zM6.66 1.81l1.28 1.54-4.6 3.84-1.28-1.53zM12 4a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 16a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>`,
+    alarm: `<svg class="ico" viewBox="0 0 24 24"><path d="m22 5.72-4.6-3.86-1.29 1.53 4.6 3.86zM7.88 3.39 6.6 1.86 2 5.71l1.29 1.53zM12.5 8H11v6l4.75 2.85.75-1.23-4-2.37zM12 4a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 16a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>`,
+    alarmOff: `<svg class="ico" viewBox="0 0 24 24"><path d="M12 6a7 7 0 0 1 7 7c0 .84-.16 1.65-.43 2.4l1.52 1.52A8.96 8.96 0 0 0 12 4c-1.75 0-3.38.5-4.77 1.37l1.47 1.47A6.97 6.97 0 0 1 12 6zm10-.28-4.6-3.86-1.29 1.53 4.6 3.86zM3.02 2.1 1.6 3.51l1.33 1.33-1.11.93 1.42 1.42 1.11-.94.8.8A8.97 8.97 0 0 0 3 13a9 9 0 0 0 14.72 6.94l2.2 2.2 1.41-1.41zM12 20a7 7 0 0 1-5.4-11.45l9.85 9.85A6.96 6.96 0 0 1 12 20zM7.97 3.95 6.6 1.86 5.58 2.7l1.42 1.43z"/></svg>`,
+    close: `<svg class="ico sm" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>`,
+    chev: `<svg class="ico sm" viewBox="0 0 24 24"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>`,
+    trash: `<svg class="ico sm" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg>`,
+    kebab: `<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>`,
+  };
+
+  const statusBar = clock => `
+    <div class="status"><span>${clock}</span>
+      <span><svg viewBox="0 0 50 14"><path d="M0 4.5a12 12 0 0 1 17 0L8.5 14z"/><path d="M22 14L32 2v12z"/><rect x="38" y="1" width="7" height="13" rx="1.5"/></svg></span>
+    </div><i class="cam"></i>`;
+
+  /* The real screen: title 48, time 74, "in" 24, gap 16, 6 × 80 pills, gap 12, 60 row = 714 dp. */
+  function picker(hour, minute) {
+    const pm = hour >= 12, base = pm ? 12 : 0;
+    const hours = range(base, base + 12).map(h => `<div class="pill${h === hour ? ' sel' : ''}">${d2(h)}</div>`).join('');
+    const mins = range(0, 60, 5).map(m => `<div class="pill${m === minute ? ' sel' : ''}">${d2(m)}</div>`).join('');
+    const seg = `<div class="seg">
+      <div class="${pm ? '' : 'on'}">${pm ? '' : '<span class="chk">✓</span>'}AM</div>
+      <div class="${pm ? 'on' : ''}">${pm ? '<span class="chk">✓</span>' : ''}PM</div></div>`;
+    return `<div style="height:${U(16)}"></div>
+      <div class="cols">
+        <div class="col"><div class="g2">${hours}</div><div style="height:${U(12)}"></div>${seg}</div>
+        <div class="col"><div class="g2">${mins}</div><div style="height:${U(12)}"></div><div class="btn">Set alarm</div></div>
+      </div>`;
+  }
+
+  const titleRow = (inner = 'Alarmin') => `<div class="title">${inner}<span class="kebab">${icon.kebab}</span></div>`;
+  const defaultHead = (hour, minute, inText) =>
+    `${titleRow()}<div class="time">${d2(hour)}:${d2(minute)}</div><div class="in">in ${inText}</div>`;
+
+  /* s: { clock, hour, minute, inText, head?, overlay? } */
+  function phone(s) {
+    const head = s.head ?? defaultHead(s.hour, s.minute, s.inText);
+    return `<div class="phone"><div class="screen">${statusBar(s.clock)}
+      <div class="app">${head}${picker(s.hour, s.minute)}${s.overlay ?? ''}</div>
+      <div class="navbar"><i></i></div></div></div>`;
+  }
+
+  /* Story states */
+  const JUST = { clock: '8:43', hour: 8, minute: 45, inText: '12h 2m' };
+  const IDLE = { clock: '11:08', hour: 23, minute: 10, inText: '2m' };
+  const AFTER = { clock: '8:43', hour: 8, minute: 45, inText: '12h 2m' };
+
+  /* gap annotation: from Set alarm bottom (714 dp) to element top */
+  const gap = (topDp, label) =>
+    `<div class="dim-gap" style="top:${U(714)};height:${U(topDp - 714)}"><span>${label}</span></div>`;
+
+  const cell = (html, state, note = '') =>
+    `<div>${html}<div class="state">${state}</div>${note ? `<div class="note">${note}</div>` : ''}</div>`;
+
+  /* ---------- Concept A: receipt bar pinned to the bottom edge ---------- */
+  const A = {
+    tag: 'Concept A', pick: true,
+    title: 'Receipt bar pinned to the bottom edge',
+    text: `A slim 56 dp tonal bar sits on the bottom edge, in the empty band under the picker, so the existing layout
+      doesn’t move. Right after Set alarm it is tinted (primary container) and leads with a check, which doubles as the
+      “it worked” confirmation; once the picker is touched or the app is reopened it calms down to neutral grey.
+      The action is on the far side of a <b>65 dp</b> gap from Set alarm, so a thumb that overshoots Set alarm lands on
+      empty space. The bar is hidden when the alarm time passes; a new Set alarm replaces its contents.`,
+    a: [
+      [{ ...JUST, overlay: `${gap(779, '65 dp')}<div class="bar fresh">${icon.alarmOn}<span class="txt">Set <b>08:45</b> <span class="dim">· in 12h 2m</span></span><span class="tbtn">Undo</span></div>` },
+        'Just set', 'Tinted, with a check: confirmation and undo in one'],
+      [{ ...IDLE, overlay: `<div class="bar">${icon.alarm}<span class="txt">Last set <b>08:45</b> <span class="dim">· in 9h 37m</span></span><span class="tbtn">Cancel</span></div>` },
+        'Idle · reopened 23:08', 'Neutral; the picker has moved on, the bar still names the alarm'],
+      [{ ...AFTER, overlay: `<div class="bar gone">${icon.alarmOff}<span class="txt"><s class="x">08:45</s> cancelled</span><span class="tbtn">Set again</span></div>` },
+        'After cancel', 'Stays 4 s as a dashed outline, then the band is empty again'],
+    ],
+    b: [
+      [{ ...JUST, overlay: `<div class="bar fresh">${icon.alarmOn}<span class="txt">Set <b>08:45</b> <span class="dim">· in 12h 2m</span></span><span class="tbtn">Manage in Clock${icon.chev}</span></div>` },
+        'Just set'],
+      [{ ...IDLE, overlay: `<div class="bar">${icon.alarm}<span class="txt">Last set <b>08:45</b> <span class="dim">· 9h 37m</span></span><span class="tbtn">Manage in Clock${icon.chev}</span></div>` },
+        'Idle · reopened 23:08'],
+    ],
+    bNote: `<b>Tap →</b> Clock’s alarm list opens (see the end of the page). The bar keeps showing 08:45 when the user
+      comes back, since Alarmin can’t see what happened in Clock; it still hides once 08:45 passes. A long-press or
+      swipe on the bar clears it by hand.`,
+  };
+
+  /* ---------- Concept B: snackbar that stays, then a chip ---------- */
+  const B = {
+    tag: 'Concept B',
+    title: 'Snackbar that stays until dismissed, idle chip',
+    text: `Right after Set alarm a dark snackbar floats above the bottom edge with Undo and a ✕. Unlike a normal
+      snackbar it doesn’t time out: it stays until ✕, a new alarm, or the alarm time. When the app is reopened later,
+      the alarm is shown as a small centred chip instead, so the idle screen stays calm. This is the loudest
+      confirmation of the three, and the most familiar “undo” idiom, but it reads as a temporary message, which fights
+      with also being the long-lived “last alarm” record.`,
+    a: [
+      [{ ...JUST, overlay: `${gap(775, '61 dp')}<div class="snack"><span class="txt">Alarm set for <b>08:45</b><br><span style="opacity:.75">in 12h 2m</span></span><span class="act">Undo</span><span class="close">${icon.close}</span></div>` },
+        'Just set', 'Persists until ✕, a new alarm, or 08:45'],
+      [{ ...IDLE, overlay: `<div class="chip"><span>${icon.alarm}<b>08:45</b>&nbsp;· in 9h 37m</span><span>Cancel</span></div>` },
+        'Idle · reopened 23:08', 'Collapsed to a chip, centred under the picker'],
+      [{ ...AFTER, overlay: `<div class="snack"><span class="txt"><s class="x">08:45</s> cancelled</span><span class="act">Set again</span><span class="close">${icon.close}</span></div>` },
+        'After cancel', 'Times out after 4 s like a normal snackbar'],
+    ],
+    b: [
+      [{ ...JUST, overlay: `<div class="snack"><span class="txt">Alarm set for <b>08:45</b><br><span style="opacity:.75">in 12h 2m</span></span><span class="act">Manage${icon.chev}</span><span class="close">${icon.close}</span></div>` },
+        'Just set'],
+      [{ ...IDLE, overlay: `<div class="chip"><span>${icon.alarm}<b>08:45</b>&nbsp;· in 9h 37m</span><span>Clock${icon.chev}</span></div>` },
+        'Idle · reopened 23:08'],
+    ],
+    bNote: `<b>Tap →</b> Clock’s alarm list. On return the snackbar is gone (the user acted on it) and only the
+      chip remains, which reads fine whether or not the alarm was deleted. The “Manage” label is vaguer than “Undo”,
+      which costs this concept the most in outcome (b).`,
+  };
+
+  /* ---------- Concept C: the time header becomes the confirmation ---------- */
+  const cardJust = (action) => `<div class="hcard">
+      <div class="top"><span class="lbl">${icon.alarmOn}Alarm set</span><span class="tbtn">${action}</span></div>
+      <div class="time">08:45</div><div class="sub">rings in 12h 2m</div></div>`;
+  const C = {
+    tag: 'Concept C',
+    title: 'Fold the confirmation into the time header',
+    text: `After Set alarm the big time itself turns into a tinted card: “Alarm set”, the time, “rings in 12h 2m”, and
+      the action in its top-right corner, the spot on the screen furthest from Set alarm. Touching any pill turns the
+      header back into the live picker readout and parks the alarm in the title row as a small chip (in place of the
+      faint “Alarmin”). It uses no new space at all, but it is at the top, not the bottom the user asked for, and the
+      big number now means two different things depending on state.`,
+    a: [
+      [{ ...JUST, head: cardJust('Cancel') },
+        'Just set', 'The header is the receipt; Cancel sits top-right'],
+      [{ ...IDLE, head: `${titleRow(`<span class="tchip">${icon.alarm}<b>08:45</b>&nbsp;· in 9h 37m<span class="tbtn">Cancel</span></span>`)}<div class="time">23:10</div><div class="in">in 2m</div>` },
+        'Idle · reopened 23:08', 'Alarm parked as a chip in the title row'],
+      [{ ...AFTER, head: `<div class="hcard gone"><div class="top"><span class="lbl">${icon.alarmOff}Cancelled</span><span class="tbtn">Set again</span></div><div class="time"><s class="x">08:45</s></div><div class="sub">no alarm from Alarmin</div></div>` },
+        'After cancel', 'Greys out, then folds back to “Alarmin” on the next tap'],
+    ],
+    b: [
+      [{ ...JUST, head: cardJust(`Manage in Clock${icon.chev}`) }, 'Just set'],
+      [{ ...IDLE, head: `${titleRow(`<span class="tchip">${icon.alarm}<b>08:45</b>&nbsp;· in 9h 37m<span class="tbtn">Clock${icon.chev}</span></span>`)}<div class="time">23:10</div><div class="in">in 2m</div>` },
+        'Idle · reopened 23:08'],
+    ],
+    bNote: `<b>Tap →</b> Clock’s alarm list. On return the header is the normal picker readout again and the title
+      chip stays until 08:45 passes.`,
+  };
+
+  /* ---------- Clock's list (illustrative only) ---------- */
+  const clockPhone = `<div class="phone"><div class="screen">${statusBar('8:43')}
+    <div class="app" style="padding:0"><div class="clk">
+      <h4>Alarms</h4>
+      <div class="acard off"><div class="r"><div><div class="t">06:30</div><div class="d">Mon–Fri</div></div><i class="sw"></i></div></div>
+      <div class="acard hl"><div class="r"><div><div class="t">08:45</div><div class="d">Tomorrow</div></div><i class="sw on"></i></div>
+        <div class="x">${icon.trash}Delete</div></div>
+      <div class="acard"><div class="r"><div><div class="t">21:10</div><div class="d">Today</div></div><i class="sw on"></i></div></div>
+    </div></div>
+    <div class="navbar"><i></i></div></div></div>`;
+
+  function concept(c) {
+    return `<section class="concept">
+      <div class="tag">${c.tag}</div>
+      <h2>${c.title}${c.pick ? '<span class="pick">Pick</span>' : ''}</h2>
+      <p>${c.text}</p>
+      <h3 class="outcome">(a) One-tap cancel works <span>· Alarmin dismisses the alarm itself</span></h3>
+      <div class="row">${c.a.map(([s, st, n]) => cell(phone(s), st, n)).join('')}</div>
+      <h3 class="outcome">(b) Cancel only opens Clock <span>· the alarm list, with 08:45 visible</span></h3>
+      <div class="row">${c.b.map(([s, st, n]) => cell(phone(s), st, n)).join('')}<div class="aside">${c.bNote}</div></div>
+    </section>`;
+  }
+
+  document.getElementById('concepts').innerHTML = [A, B, C].map(concept).join('') + `
+    <section class="concept">
+      <div class="tag">Outcome (b), shared</div>
+      <h2>What “Manage in Clock” opens</h2>
+      <p>Clock’s own alarm list, drawn loosely for illustration (not Clock’s real styling). The best case is that
+      08:45 is scrolled into view and expanded, so Delete is one tap away; if Clock only opens the plain list, the
+      user has to find 08:45 among the rest, which is why the Alarmin element should always state the time.</p>
+      <div class="row">${cell(clockPhone, 'Clock · alarm list', '08:45 highlighted here for clarity only')}</div>
+    </section>`;
+
+  /* theme toggle: flips between explicit light and dark */
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const root = document.documentElement;
+    const cur = root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    root.dataset.theme = cur === 'dark' ? 'light' : 'dark';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alarmin picker concepts</title>
+<style>
+  :root {
+    /* page */
+    --page: #eceef4;
+    --text: #1a1b20;
+    --muted: #5b5e66;
+    --frame: #1b1b1e;
+    --frame-edge: #3a3b40;
+    /* app (M3-ish neutral + one accent) */
+    --surface: #f9f9ff;
+    --on-surface: #1a1b20;
+    --on-sv: #44474f;
+    --outline: #74777f;
+    --outline-v: #c4c6d0;
+    --primary: #2d4574;
+    --on-primary: #ffffff;
+    --sel: rgba(45, 69, 116, 0.2);
+    --tone: #e8e9f1;
+    --seg: #d8e2ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0c0f;
+      --text: #e2e2e9;
+      --muted: #a3a6ae;
+      --frame: #000000;
+      --frame-edge: #3c3d42;
+      --surface: #111318;
+      --on-surface: #e2e2e9;
+      --on-sv: #c4c6d0;
+      --outline: #8e9099;
+      --outline-v: #44474e;
+      --primary: #aac7ff;
+      --on-primary: #0a305f;
+      --sel: rgba(170, 199, 255, 0.2);
+      --tone: #1e2025;
+      --seg: #2b4678;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--text);
+    font-family: Roboto, "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 32px 16px 64px;
+  }
+  header.page { max-width: 1100px; margin: 0 auto 32px; }
+  header.page h1 { font-size: 24px; margin: 0 0 8px; font-weight: 700; }
+  header.page p { margin: 0; color: var(--muted); line-height: 1.5; max-width: 760px; font-size: 15px; }
+
+  .gallery {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 48px 40px; max-width: 1400px; margin: 0 auto;
+  }
+  figure { margin: 0; width: 316px; }
+  figcaption { margin-top: 16px; padding: 0 4px; }
+  figcaption .tag { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  figcaption h2 { font-size: 17px; margin: 2px 0 6px; }
+  figcaption p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+
+  /* ---------- phone ---------- */
+  .phone {
+    width: 316px; padding: 8px; border-radius: 46px;
+    background: var(--frame);
+    box-shadow: 0 0 0 1.5px var(--frame-edge), 0 18px 40px rgba(0,0,0,.18);
+  }
+  .screen {
+    --u: calc(300px / 412);           /* 1 dp at Pixel 9 Pro scale (412 x 915 dp) */
+    width: 300px; height: calc(915 * var(--u));
+    border-radius: 38px; overflow: hidden; position: relative;
+    background: var(--surface); color: var(--on-surface);
+    display: flex; flex-direction: column;
+  }
+  .status {
+    height: calc(40 * var(--u)); flex: none;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 calc(26 * var(--u));
+    font-size: calc(14 * var(--u)); color: var(--on-sv);
+  }
+  .status svg { height: calc(14 * var(--u)); width: auto; fill: var(--on-sv); }
+  .cam {
+    position: absolute; left: 50%; top: calc(10 * var(--u));
+    width: calc(22 * var(--u)); height: calc(22 * var(--u));
+    margin-left: calc(-11 * var(--u)); border-radius: 50%; background: #000;
+  }
+  .navbar { height: calc(24 * var(--u)); flex: none; display: flex; align-items: center; justify-content: center; }
+  .navbar i { width: calc(108 * var(--u)); height: calc(4 * var(--u)); border-radius: 9px; background: var(--on-surface); opacity: .4; }
+
+  .app {
+    flex: 1; min-height: 0; overflow: hidden;
+    padding: calc(8 * var(--u)) calc(16 * var(--u)) 0;
+    display: flex; flex-direction: column;
+  }
+  .title {
+    text-align: center; font-weight: 700;
+    font-size: calc(24 * var(--u)); line-height: calc(32 * var(--u));
+    padding-bottom: calc(4 * var(--u));
+    color: rgba(128,128,128,.5);
+  }
+  .time {
+    text-align: center; font-weight: 700;
+    font-size: calc(64 * var(--u)); line-height: calc(74 * var(--u));
+    font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  }
+  .time .ampm { font-size: calc(24 * var(--u)); font-weight: 600; margin-left: calc(6 * var(--u)); color: var(--on-sv); }
+  .in {
+    text-align: center; color: var(--on-sv); font-weight: 500;
+    font-size: calc(16 * var(--u)); line-height: calc(24 * var(--u));
+    margin-bottom: calc(8 * var(--u));
+  }
+  .cols { display: flex; gap: calc(16 * var(--u)); flex: 1; min-height: 0; }
+  .col { flex: 1; min-width: 0; }
+
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .pill {
+    margin: calc(2 * var(--u));
+    border: calc(1 * var(--u)) solid var(--outline);
+    border-radius: calc(16 * var(--u));
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    font-variant-numeric: tabular-nums;
+    color: var(--on-surface);
+  }
+  .pill.sel { border: calc(2 * var(--u)) solid var(--primary); background: var(--sel); font-weight: 700; }
+  .pill.dim { color: color-mix(in srgb, var(--on-surface) 38%, transparent); border-color: var(--outline-v); }
+  .pill.minor { border-color: var(--outline-v); color: var(--on-sv); }
+  .pill.minor.sel { border-color: var(--primary); color: var(--on-surface); }
+  .pill.pm { background: var(--tone); border-color: var(--outline-v); }
+  .pill.pm.sel { background: var(--sel); border-color: var(--primary); }
+  .nowdot {
+    position: absolute; top: calc(5 * var(--u)); left: 50%;
+    width: calc(6 * var(--u)); height: calc(6 * var(--u)); margin-left: calc(-3 * var(--u));
+    border-radius: 50%; background: var(--primary);
+  }
+
+  .bandlabel {
+    height: calc(20 * var(--u)); line-height: calc(20 * var(--u));
+    padding-left: calc(8 * var(--u));
+    font-size: calc(12 * var(--u)); letter-spacing: .06em; text-transform: uppercase;
+    color: var(--on-sv); font-weight: 500;
+  }
+  .colhdr div {
+    height: calc(20 * var(--u)); line-height: calc(20 * var(--u)); text-align: center;
+    font-size: calc(12 * var(--u)); letter-spacing: .08em; color: var(--on-sv); font-weight: 600;
+  }
+  .caption {
+    display: flex; align-items: center; gap: calc(6 * var(--u));
+    height: calc(20 * var(--u)); padding: 0 calc(6 * var(--u));
+    font-size: calc(12 * var(--u)); letter-spacing: .06em; text-transform: uppercase;
+    color: var(--on-sv); font-weight: 500;
+  }
+  .caption::after { content: ""; flex: 1; height: calc(1 * var(--u)); background: var(--outline-v); }
+
+  .seg {
+    display: flex; height: calc(40 * var(--u)); margin: calc(2 * var(--u)) calc(2 * var(--u)) calc(8 * var(--u));
+    border: calc(1 * var(--u)) solid var(--outline); border-radius: 999px; overflow: hidden;
+    font-size: calc(14 * var(--u)); font-weight: 500;
+  }
+  .seg div { flex: 1; display: flex; align-items: center; justify-content: center; gap: calc(4 * var(--u)); }
+  .seg div + div { border-left: calc(1 * var(--u)) solid var(--outline); }
+  .seg .on { background: var(--seg); }
+
+  .note {
+    margin-top: calc(4 * var(--u)); height: calc(56 * var(--u));
+    border: calc(1 * var(--u)) solid var(--outline); border-radius: calc(4 * var(--u));
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(16 * var(--u)); color: var(--on-sv);
+  }
+  .btn {
+    margin: calc(8 * var(--u)) 0; height: calc(60 * var(--u));
+    border-radius: calc(16 * var(--u)); background: var(--primary); color: var(--on-primary);
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(18 * var(--u)); font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Alarmin: hour and minute picker concepts</h1>
+  <p>Every mockup shows the same state: now 09:08, alarm 09:10, "in 2m". Phones are drawn at 300 px for 412 dp
+  (1 dp ≈ 0.73 px), so pill sizes and gaps are to scale and comparable between mockups. Each concept keeps the
+  two-column shape and changes one thing.</p>
+</header>
+
+<main class="gallery" id="gallery"></main>
+
+<script>
+  const U = n => `calc(${n} * var(--u))`;
+  const d2 = n => String(n).padStart(2, '0');
+  const range = (a, b, step = 1) => { const r = []; for (let i = a; i < b; i += step) r.push(i); return r; };
+
+  const SEL_H = 9, SEL_M = 10;
+
+  function pill(label, o = {}) {
+    const cls = ['pill'];
+    if (o.sel) cls.push('sel');
+    if (o.dim) cls.push('dim');
+    if (o.minor) cls.push('minor');
+    if (o.pm) cls.push('pm');
+    return `<div class="${cls.join(' ')}" style="height:${U(o.h ?? 43.5)};font-size:${U(o.fs ?? 14)}">${o.now ? '<i class="nowdot"></i>' : ''}${label}</div>`;
+  }
+  const grid2 = items => `<div class="g2">${items.join('')}</div>`;
+
+  const statusBar = `
+    <div class="status"><span>9:08</span>
+      <span>
+        <svg viewBox="0 0 50 14"><path d="M0 4.5a12 12 0 0 1 17 0L8.5 14z"/><path d="M22 14L32 2v12z"/><rect x="38" y="1" width="7" height="13" rx="1.5"/></svg>
+      </span>
+    </div><i class="cam"></i>`;
+
+  function header(time, inText = 'in 2m') {
+    return `<div class="title">Alarmin</div><div class="time">${time}</div><div class="in">${inText}</div>`;
+  }
+  const noteAndButton = `<div style="height:${U(16)}"></div><div class="note">note</div><div class="btn">Set alarm</div>`;
+  const minutesBaseline = (o = {}) =>
+    grid2(range(0, 60, 5).map(m => pill(d2(m), { sel: m === SEL_M, dim: o.dimPast && m < 10 })));
+
+  function phone(left, right, time) {
+    return `<div class="phone"><div class="screen">${statusBar}
+      <div class="app">${header(time ?? `${d2(SEL_H)}:${d2(SEL_M)}`)}
+        <div class="cols"><div class="col">${left}</div><div class="col">${right}</div></div>
+      </div>
+      <div class="navbar"><i></i></div></div></div>`;
+  }
+
+  /* ---------- baseline ---------- */
+  const hoursBaseline = grid2(range(0, 24).map(h => pill(d2(h), { sel: h === SEL_H })));
+  const baseline = phone(hoursBaseline, minutesBaseline() + noteAndButton);
+
+  /* ---------- A: day-part bands ---------- */
+  const bands = [['night', 0], ['morning', 6], ['afternoon', 12], ['evening', 18]];
+  const conceptA = phone(
+    bands.map(([name, s], i) =>
+      `<div style="margin-top:${i ? U(12) : 0}"><div class="bandlabel">${name}</div>` +
+      grid2(range(s, s + 6).map(h => pill(String(h), { sel: h === SEL_H }))) + `</div>`
+    ).join(''),
+    `<div style="height:${U(20)}"></div>` + minutesBaseline() + noteAndButton
+  );
+
+  /* ---------- B: AM | PM columns ---------- */
+  const conceptB = phone(
+    `<div class="g2 colhdr"><div>AM</div><div>PM</div></div>` +
+    grid2(range(0, 12).flatMap(i => [
+      pill(d2(i), { sel: i === SEL_H }),
+      pill(d2(i + 12), { sel: i + 12 === SEL_H, pm: true }),
+    ])),
+    `<div style="height:${U(20)}"></div>` + minutesBaseline() + noteAndButton
+  );
+
+  /* ---------- C: 12-hour + AM/PM switch ---------- */
+  const twelve = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const conceptC = phone(
+    `<div class="seg"><div class="on">✓ AM</div><div>PM</div></div>` +
+    grid2(twelve.map(h => pill(String(h), { sel: h === SEL_H, h: 66, fs: 18 }))),
+    `<div style="height:${U(50)}"></div>` + minutesBaseline() + noteAndButton,
+    `9:10<span class="ampm">AM</span>`
+  );
+
+  /* ---------- D: now-aware ---------- */
+  const conceptD = phone(
+    `<div class="caption">tomorrow</div>` +
+    grid2(range(0, 24).map(h => pill(d2(h), { sel: h === SEL_H, dim: h < 9, now: h === 9 }))),
+    `<div style="height:${U(20)}"></div>` + minutesBaseline({ dimPast: true }) + noteAndButton
+  );
+
+  /* ---------- E: quarter-first minutes ---------- */
+  const quarters = [0, 15, 30, 45].map(q =>
+    `<div style="margin-bottom:${U(8)}">` +
+    pill(d2(q), { sel: q === SEL_M, h: 52, fs: 20 }) +
+    grid2([q + 5, q + 10].map(m => pill(d2(m), { sel: m === SEL_M, minor: true, h: 34, fs: 12 }))) +
+    `</div>`
+  ).join('');
+  const conceptE = phone(hoursBaseline, quarters + noteAndButton.replace(U(16), U(4)));
+
+  const items = [
+    ['Baseline', 'Current design', baseline,
+      '24 identical hour pills and 12 identical minute pills. Every pill looks the same, so finding 19 means reading numbers one by one.'],
+    ['Concept A', 'Day-part bands', conceptA,
+      'Hours split into night, morning, afternoon and evening, six pills each, with a 12 dp gap between bands. You aim at a band first, then at one of six; the gaps add a buffer against slips across bands. Leading zeros dropped (7, not 07).'],
+    ['Concept B', 'AM | PM columns', conceptB,
+      'Left column 00–11, right column 12–23, so each row pairs hours with the same clock position (07 beside 19), and PM pills have a faint tonal fill. Position becomes predictable; the catch is that a sideways slip lands 12 hours off.'],
+    ['Concept C', '12-hour with AM/PM switch', conceptC,
+      'Only 12 hour pills (12, 1 … 11), each about 50% taller (66 dp vs 44 dp), under an AM/PM segmented switch. Fewest numbers and biggest targets, at the cost of one extra tap for afternoon and evening alarms.'],
+    ['Concept D', 'Now-aware grid', conceptD,
+      'Same grid, but hours already past today (00–08) are dimmed under a "tomorrow" caption and the current hour carries a dot; past minutes of the selected hour are dimmed too. You orient by "now" instead of reading every number.'],
+    ['Concept E', 'Quarter-first minutes', conceptE,
+      'Minutes become four large quarter targets (00, 15, 30, 45), each followed by its two 5-minute steps as small, quiet chips. The eye reads four numbers instead of twelve, and the most common choices have the largest targets.'],
+  ];
+
+  document.getElementById('gallery').innerHTML = items.map(([tag, title, html, text]) =>
+    `<figure>${html}<figcaption><div class="tag">${tag}</div><h2>${title}</h2><p>${text}</p></figcaption></figure>`
+  ).join('');
+</script>
+</body>
+</html>

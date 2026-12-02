@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alarmin Playful Time 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Page chrome */
+  :root {
+    --page: #E9E3D7; --page-text: #2A2621; --page-muted: #7D7467; --rule: #D8D0C1;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --page: #121110; --page-text: #ECE5D7; --page-muted: #8A8275; --rule: #2C2925; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --page: #121110; --page-text: #ECE5D7; --page-muted: #8A8275; --rule: #2C2925; color-scheme: dark; }
+
+  /* Soft paper tokens, from ui/theme/Theme.kt */
+  .phone {
+    --paper: #F2EDE3; --ink: #2A2621; --muted: #9C9284; --tile: #E9E2D4; --tile-pressed: #DDD4C2;
+    --terracotta: #B5532B; --on-terracotta: #FFF8EE;
+    --arc-quiet: #CBC1B0; /* the low-contrast arcs on the last-alarm line */
+  }
+  .phone.dark {
+    --paper: #1B1916; --ink: #ECE5D7; --muted: #8A8275; --tile: #25221E; --tile-pressed: #312D28;
+    --terracotta: #D2733F; --on-terracotta: #1B1916;
+    --arc-quiet: #4A443C;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--page-text);
+    font: 15px/1.5 Manrope, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1340px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.01em; }
+  .lede { color: var(--page-muted); margin: 0 0 28px; max-width: 80ch; }
+  .family { border-top: 1px solid var(--rule); padding-top: 18px; margin-bottom: 36px; }
+  .family > h2 { font-size: 21px; margin: 0 0 2px; }
+  .family > p { color: var(--page-muted); margin: 0 0 20px; max-width: 80ch; }
+  .variants { display: grid; grid-template-columns: repeat(auto-fill, minmax(640px, 1fr)); gap: 32px 28px; }
+  @media (max-width: 700px) { .variants { grid-template-columns: 1fr; } }
+  h3 { font-size: 17px; margin: 0 0 2px; }
+  h3 .tag { color: var(--page-muted); font-weight: 500; font-size: 13.5px; margin-left: 6px; }
+  .variant > p { color: var(--page-muted); margin: 0 0 12px; font-size: 14px; min-height: 3em; }
+  .pair { display: flex; flex-wrap: wrap; gap: 20px; }
+
+  /* The mock phone: the real screen at 0.73 scale (412 dp wide → 300 px) */
+  .phone {
+    width: 300px; max-width: 100%; height: 640px; border-radius: 28px; overflow: hidden;
+    background: var(--paper); color: var(--ink); position: relative;
+    font-family: Manrope, system-ui, sans-serif; font-feature-settings: "tnum";
+    box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 10px 30px rgba(40,30,20,.12);
+    display: flex; flex-direction: column; user-select: none;
+  }
+  .status { height: 26px; padding: 6px 18px 0; font-size: 11px; font-weight: 500; }
+  .screen { flex: 1; display: flex; flex-direction: column; padding: 0 12px; position: relative; }
+  .title { height: 35px; display: flex; align-items: center; justify-content: center; position: relative;
+    color: var(--muted); font-weight: 600; font-size: 17.5px; }
+  .title i { position: absolute; right: 2px; font-style: normal; font-size: 15px; }
+  .bigline { text-align: center; }
+  .time { position: relative; display: inline-block; }
+  .time .t { display: inline-block; }
+  .bigline .time, .time.ghost { font-size: 47px; line-height: 54px; font-weight: 700; letter-spacing: -.035em; }
+  .time svg { position: absolute; top: 50%; overflow: visible; }
+  .time svg.r { left: 100%; transform: translateY(-50%); }
+  .time svg.l { right: 100%; transform: translateY(-50%) scaleX(-1); }
+  /* --big-arc: the terracotta, softened towards the paper per variant */
+  .bigline svg, .ghost svg { color: var(--big-arc, var(--terracotta)); }
+  .phone.brief .bigline svg path { opacity: 0; }
+  .phone.plain .bigline svg { display: none; }
+  .until { text-align: center; color: var(--muted); font-size: 12px; font-weight: 500; margin-bottom: 12px; }
+  .cols { display: flex; gap: 12px; }
+  .col { flex: 1; display: flex; flex-direction: column; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+  .tile, .set { border: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+  .tile { height: 55px; background: var(--tile); font-size: 16px; font-weight: 600; transition: background-color .16s ease-out, color .16s ease-out; }
+  .tile:active { background: var(--tile-pressed); }
+  .tile.sel { background: var(--ink); color: var(--paper); }
+  .halves { display: flex; gap: 3px; margin-top: 9px; }
+  .halves .tile { flex: 1; height: 44px; font-size: 12px; letter-spacing: .02em; }
+  .set { margin-top: 9px; height: 44px; background: var(--terracotta); color: var(--on-terracotta); font-size: 12.5px; font-weight: 600; }
+  .set:active { filter: brightness(.94); }
+  .lastline { margin-top: auto; height: 58px; display: flex; align-items: center; justify-content: center; padding-bottom: 12px; }
+  .lastline .time { cursor: pointer; padding: 6px 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+  .lastline .t { color: var(--muted); transition: color .16s ease-out; }
+  .lastline svg { color: var(--arc-quiet); }
+  .lastline.just .t { color: var(--ink); }
+  .homebar { height: 18px; display: flex; justify-content: center; }
+  .homebar::after { content: ""; width: 100px; height: 3px; border-radius: 2px; background: var(--muted); opacity: .7; }
+
+  /* A soft paper halo keeps the copy readable while it crosses the selected tiles. */
+  .ghost { position: absolute; margin: 0; pointer-events: none; transform-origin: 50% 50%; z-index: 2;
+    filter: drop-shadow(0 0 1.5px var(--paper)) drop-shadow(0 0 4px var(--paper)); }
+  @media (prefers-reduced-motion: reduce) {
+    .tile, .lastline .t { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Playful time, round 2: quieter B and D</h1>
+  <p class="lede">The round 1 B and D for reference, then four toned-down takes on each: thinner, shorter or fewer arcs, a softer terracotta, tighter to the digits, smaller overshoot and quicker motion. Some show the arcs only for a moment or only on the bottom line. Pick a time and press <b>Set alarm</b> in any phone; with reduced motion on, the bottom line just updates.</p>
+  <div id="families"></div>
+</main>
+
+<script>
+/*
+ * Arc geometry is in hundredths of an em of the time text, so the big time and the bottom line share it.
+ *   tone:   share of terracotta mixed into the paper for the big arcs (100 = the Set alarm color)
+ *   big:    'always' (arcs at rest), 'brief' (arcs only while setting), 'plain' (no arcs on the big time)
+ *   ping:   the bottom arcs light up in terracotta on landing and fade to the quiet color
+ *   motion: 'settle' (drop, overshoot by `over` px, settle back) or 'swoop' (curve bulging `bulge` px, leaning `lean`°)
+ */
+const FAMILIES = [
+  {
+    title: 'Reference: round 1', line: 'As shown before, unchanged.',
+    variants: [
+      { name: 'B · Sketch', tag: 'round 1', line: 'Arcs as thick as the digits’ strokes, the outer one longer. Overshoot 7 px, 560 ms.',
+        arcs: { gap: 16, list: [ { r: 62, span: 34, w: 11 }, { r: 98, span: 40, w: 11 } ] },
+        tone: 100, big: 'always', motion: { kind: 'settle', dur: 560, over: 7 } },
+      { name: 'D · Waves', tag: 'round 1', line: 'Three thin arcs fading outwards. Swoop bulging 70 px, 7° lean, 600 ms.',
+        arcs: { gap: 13, list: [ { r: 55, span: 32, w: 7, op: 1 }, { r: 77, span: 34, w: 7, op: .6 }, { r: 99, span: 36, w: 7, op: .3 } ] },
+        tone: 100, big: 'always', motion: { kind: 'swoop', dur: 600, bulge: 70, lean: 7 } },
+    ],
+  },
+  {
+    title: 'B, quieter', line: 'Upright arcs; the copy drops and settles.',
+    variants: [
+      { name: 'B1 · Pencil', tag: 'thinner, tighter, softer', line: 'B’s shape at about half the weight, closer to the digits, in a softened terracotta. Overshoot 3 px, 420 ms.',
+        arcs: { gap: 10, list: [ { r: 50, span: 30, w: 6 }, { r: 78, span: 36, w: 6 } ] },
+        tone: 70, big: 'always', motion: { kind: 'settle', dur: 420, over: 3 } },
+      { name: 'B2 · Whisper', tag: 'short and faint', line: 'Shorter arcs at 45% terracotta; they read as a tint more than a mark. Overshoot 2 px, 380 ms.',
+        arcs: { gap: 9, list: [ { r: 44, span: 28, w: 5 }, { r: 66, span: 32, w: 5 } ] },
+        tone: 45, big: 'always', motion: { kind: 'settle', dur: 380, over: 2 } },
+      { name: 'B3 · On press', tag: 'arcs only while setting', line: 'The big time is plain at rest. On Set alarm the arcs appear, ride down with the copy and stay small and quiet below. 400 ms.',
+        arcs: { gap: 10, list: [ { r: 50, span: 30, w: 6 }, { r: 78, span: 36, w: 6 } ] },
+        tone: 85, big: 'brief', motion: { kind: 'settle', dur: 400, over: 3 } },
+      { name: 'B4 · Landing', tag: 'arcs only below, a ping on landing', line: 'No arcs on the big time. The plain copy drops in 340 ms; the bottom arcs light up terracotta and fade to quiet.',
+        arcs: { gap: 10, list: [ { r: 50, span: 30, w: 6 }, { r: 78, span: 36, w: 6 } ] },
+        tone: 100, big: 'plain', ping: true, motion: { kind: 'settle', dur: 340, over: 2 } },
+    ],
+  },
+  {
+    title: 'D, quieter', line: 'Arcs fading outwards; the copy swoops along a gentle curve.',
+    variants: [
+      { name: 'D1 · Two waves', tag: 'fewer, thinner', line: 'Two thin arcs, the outer at 45%, in a softened terracotta. Swoop bulging 32 px, no lean, 450 ms.',
+        arcs: { gap: 10, list: [ { r: 48, span: 30, w: 6, op: 1 }, { r: 70, span: 33, w: 6, op: .45 } ] },
+        tone: 75, big: 'always', motion: { kind: 'swoop', dur: 450, bulge: 32, lean: 0 } },
+      { name: 'D2 · Faint waves', tag: 'three, short and faint', line: 'Three short arcs fading out to 20%. Swoop bulging 22 px, 2° lean, 420 ms.',
+        arcs: { gap: 9, list: [ { r: 42, span: 26, w: 5, op: .85 }, { r: 60, span: 28, w: 5, op: .45 }, { r: 78, span: 30, w: 5, op: .2 } ] },
+        tone: 80, big: 'always', motion: { kind: 'swoop', dur: 420, bulge: 22, lean: 2 } },
+      { name: 'D3 · On press', tag: 'waves only while setting', line: 'Plain at rest. On Set alarm the waves pulse out from the digits one by one, then the copy swoops down. About 520 ms.',
+        arcs: { gap: 10, list: [ { r: 48, span: 30, w: 6, op: 1 }, { r: 70, span: 33, w: 6, op: .5 }, { r: 92, span: 36, w: 6, op: .22 } ] },
+        tone: 90, big: 'brief', motion: { kind: 'swoop', dur: 400, bulge: 26, lean: 2 } },
+      { name: 'D4 · Landing', tag: 'waves only below, a ping on landing', line: 'No arcs on the big time. The plain copy swoops down in 380 ms; the bottom waves light up one by one and fade to quiet.',
+        arcs: { gap: 10, list: [ { r: 48, span: 30, w: 6, op: 1 }, { r: 70, span: 33, w: 6, op: .5 }, { r: 92, span: 36, w: 6, op: .22 } ] },
+        tone: 100, big: 'plain', ping: true, motion: { kind: 'swoop', dur: 380, bulge: 20, lean: 0 } },
+    ],
+  },
+];
+
+const rad = d => d * Math.PI / 180;
+
+/** One side's arcs as an SVG, sized in em so it scales with the text it sits next to. */
+function arcsSvg(cfg, side) {
+  const a0 = cfg.list[0];
+  const c = cfg.gap + a0.w / 2 - a0.r * Math.cos(rad(a0.span));
+  const reach = Math.max(...cfg.list.map(a => a.r + a.w / 2));
+  const half = Math.max(...cfg.list.map(a => a.r * Math.sin(rad(a.span)) + a.w / 2));
+  const W = c + reach + 2, H = 2 * half + 4, cy = H / 2;
+  const paths = cfg.list.map(a => {
+    const x = c + a.r * Math.cos(rad(a.span)), dy = a.r * Math.sin(rad(a.span));
+    return `<path d="M${x.toFixed(2)} ${(cy - dy).toFixed(2)}A${a.r} ${a.r} 0 0 1 ${x.toFixed(2)} ${(cy + dy).toFixed(2)}"
+      stroke-width="${a.w}" opacity="${a.op ?? 1}"/>`;
+  }).join('');
+  return `<svg class="${side}" viewBox="0 0 ${W.toFixed(2)} ${H.toFixed(2)}" style="width:${W / 100}em;height:${H / 100}em" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-linecap="round">${paths}</g></svg>`;
+}
+
+const timeHtml = (cfg, text) => `<span class="time">${arcsSvg(cfg, 'l')}<span class="t">${text}</span>${arcsSvg(cfg, 'r')}</span>`;
+const two = n => String(n).padStart(2, '0');
+
+function untilText(h, m) {
+  const now = new Date();
+  let mins = (h * 60 + m) - (now.getHours() * 60 + now.getMinutes());
+  if (mins <= 0) mins += 24 * 60;
+  const H = Math.floor(mins / 60), M = mins % 60;
+  return 'in ' + (H === 0 ? `${M}m` : M === 0 ? `${H}h` : `${H}h ${M}m`);
+}
+
+function buildPhone(v, dark) {
+  const el = document.createElement('div');
+  el.className = 'phone' + (dark ? ' dark' : '') + (v.big === 'brief' ? ' brief' : '') + (v.big === 'plain' ? ' plain' : '');
+  el.style.setProperty('--big-arc', `color-mix(in srgb, var(--terracotta) ${v.tone}%, var(--paper))`);
+  el.innerHTML = `
+    <div class="status">9:20</div>
+    <div class="screen">
+      <div class="title">alarmin<i>⋮</i></div>
+      <div class="bigline">${timeHtml(v.arcs, '09:25')}</div>
+      <div class="until"></div>
+      <div class="cols">
+        <div class="col"><div class="grid hours"></div>
+          <div class="halves"><button class="tile am">AM</button><button class="tile pm">PM</button></div></div>
+        <div class="col"><div class="grid minutes"></div><button class="set">Set alarm</button></div>
+      </div>
+      <div class="lastline">${timeHtml(v.arcs, '08:45')}</div>
+    </div>
+    <div class="homebar"></div>`;
+  const state = { h: 9, m: 25 };
+  const render = () => {
+    const pm = state.h >= 12;
+    el.querySelector('.hours').innerHTML = [...Array(12)].map((_, i) => i + (pm ? 12 : 0))
+      .map(h => `<button class="tile${h === state.h ? ' sel' : ''}" data-h="${h}">${two(h)}</button>`).join('');
+    el.querySelector('.minutes').innerHTML = [...Array(12)].map((_, i) => i * 5)
+      .map(m => `<button class="tile${m === state.m ? ' sel' : ''}" data-m="${m}">${two(m)}</button>`).join('');
+    el.querySelector('.am').classList.toggle('sel', !pm);
+    el.querySelector('.pm').classList.toggle('sel', pm);
+    el.querySelector('.bigline .t').textContent = `${two(state.h)}:${two(state.m)}`;
+    el.querySelector('.until').textContent = untilText(state.h, state.m);
+  };
+  el.addEventListener('click', e => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.h) state.h = +t.dataset.h;
+    else if (t.dataset.m) state.m = +t.dataset.m;
+    else if (t.classList.contains('am')) state.h %= 12;
+    else if (t.classList.contains('pm')) state.h = state.h % 12 + 12;
+    else if (t.classList.contains('set')) { confirmSet(el, v, `${two(state.h)}:${two(state.m)}`); return; }
+    render();
+  });
+  render();
+  return el;
+}
+
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+
+/** Each arc fades in, inner to outer, `stagger` ms apart; resolves when the last one is in. */
+function revealArcs(svgs, stagger, duration) {
+  const runs = [];
+  for (const s of svgs) {
+    s.querySelectorAll('path').forEach((p, i) => runs.push(p.animate(
+      [{ opacity: 0 }, { opacity: p.getAttribute('opacity') }],
+      { duration, delay: i * stagger, easing: 'ease-out', fill: 'both' })));
+  }
+  return Promise.all(runs.map(a => a.finished)).then(() => runs);
+}
+
+/** A copy of the big time travels to the bottom line and becomes the last alarm there. */
+async function confirmSet(phone, v, text) {
+  const last = phone.querySelector('.lastline');
+  const landed = () => { last.querySelector('.t').textContent = text; last.classList.add('just'); };
+  if (reducedMotion()) { landed(); return; }
+  if (phone.dataset.busy) return;
+  phone.dataset.busy = '1';
+
+  const screen = phone.querySelector('.screen');
+  const big = phone.querySelector('.bigline .time');
+  const small = last.querySelector('.time');
+  const bigSvgs = [...big.querySelectorAll('svg')];
+  const css = getComputedStyle(phone);
+
+  // B3, D3: the arcs appear around the big time first (D3 one by one, like a pulse).
+  let shown = [];
+  if (v.big === 'brief') shown = await revealArcs(bigSvgs, v.motion.kind === 'swoop' ? 45 : 0, 120);
+
+  const sr = screen.getBoundingClientRect(), br = big.getBoundingClientRect(), lr = small.getBoundingClientRect();
+  const ghost = big.cloneNode(true);
+  ghost.classList.add('ghost');
+  if (v.big === 'plain') ghost.querySelectorAll('svg').forEach(s => s.remove());
+  ghost.style.left = (br.left - sr.left) + 'px';
+  ghost.style.top = (br.top - sr.top) + 'px';
+  screen.appendChild(ghost);
+  // The arcs left behind on the big time fade back out while the copy travels.
+  for (const run of shown) {
+    const to = run.effect.target;
+    run.cancel();
+    to.animate([{ opacity: to.getAttribute('opacity') }, { opacity: 0 }], { duration: 220, easing: 'ease-out' });
+  }
+
+  const scale = parseFloat(getComputedStyle(small).fontSize) / parseFloat(getComputedStyle(big).fontSize);
+  const dx = (lr.left + lr.width / 2) - (br.left + br.width / 2);
+  const dy = (lr.top + lr.height / 2) - (br.top + br.height / 2);
+  const at = (x, y, s, r = 0) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})`;
+
+  const m = v.motion;
+  let frames;
+  if (m.kind === 'swoop') {
+    // Sampled along a quadratic curve that bulges to the right, with an ease-out over time.
+    frames = [...Array(17)].map((_, i) => {
+      const t = easeOutCubic(i / 16), u = 1 - t;
+      const x = 2 * u * t * m.bulge + t * t * dx, y = 2 * u * t * dy * 0.2 + t * t * dy;
+      return { transform: at(x, y, 1 + (scale - 1) * t, Math.sin(Math.PI * t) * m.lean) };
+    });
+  } else {
+    frames = [
+      { transform: at(0, 0, 1), easing: 'cubic-bezier(.3,.7,.4,1)' },
+      { transform: at(dx, dy + m.over, scale), offset: .72, easing: 'cubic-bezier(.4,0,.3,1)' },
+      { transform: at(dx, dy, scale) },
+    ];
+  }
+  const opts = { duration: m.dur, easing: 'linear', fill: 'forwards' };
+  const flight = ghost.animate(frames, opts);
+  for (const s of ghost.querySelectorAll('svg')) {
+    s.animate([{ color: getComputedStyle(bigSvgs[0]).color }, { color: css.getPropertyValue('--arc-quiet') }], { ...opts, easing: 'ease-in' });
+  }
+  small.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' });
+
+  await flight.finished;
+  landed();
+  small.getAnimations().forEach(a => a.cancel());
+  ghost.remove();
+  if (v.ping) {
+    const svgs = [...small.querySelectorAll('svg')];
+    revealArcs(svgs, 70, 140).then(runs => runs.forEach(r => r.cancel()));
+    for (const s of svgs) {
+      s.animate([{ color: css.getPropertyValue('--terracotta') }, { color: css.getPropertyValue('--terracotta'), offset: .35 },
+                 { color: css.getPropertyValue('--arc-quiet') }], { duration: 900, easing: 'ease-out' });
+    }
+  }
+  delete phone.dataset.busy;
+}
+
+const root = document.getElementById('families');
+for (const f of FAMILIES) {
+  const fam = document.createElement('div');
+  fam.className = 'family';
+  fam.innerHTML = `<h2>${f.title}</h2><p>${f.line}</p><div class="variants"></div>`;
+  for (const v of f.variants) {
+    const s = document.createElement('section');
+    s.className = 'variant';
+    s.innerHTML = `<h3>${v.name}<span class="tag">${v.tag}</span></h3><p>${v.line}</p><div class="pair"></div>`;
+    s.querySelector('.pair').append(buildPhone(v, false), buildPhone(v, true));
+    fam.querySelector('.variants').appendChild(s);
+  }
+  root.appendChild(fam);
+}
+</script>
+</body>
+</html>

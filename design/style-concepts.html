@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alarmin style concepts</title>
+<!-- Only external resource: Google Fonts. Every family has a named fallback in its stack, so the page still renders offline. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@300;400;600&family=Archivo:wght@500;600;700;800&family=Figtree:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&family=Space+Grotesk:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* ───────────── page chrome ───────────── */
+:root{--pg:#ECECEA;--pg-fg:#1B1B1B;--pg-muted:#6A6A6A;--pg-line:#D4D4D0;--pg-card:#F7F7F5;--z:.72}
+@media (prefers-color-scheme: dark){:root{--pg:#161616;--pg-fg:#E8E8E8;--pg-muted:#8E8E8E;--pg-line:#2C2C2C;--pg-card:#1E1E1E}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pg);color:var(--pg-fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--pg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--pg-line)}
+.bar .in{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.bar strong{font-weight:600}
+.bar nav{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px}
+.bar nav a{color:var(--pg-muted);text-decoration:none}
+.bar nav a:hover{color:var(--pg-fg)}
+.ctl{display:flex;gap:12px;align-items:center;margin-left:auto;font-size:13px;color:var(--pg-muted)}
+.ctl button,.ctl select{font:inherit;color:var(--pg-fg);background:var(--pg-card);border:1px solid var(--pg-line);border-radius:6px;padding:4px 10px;cursor:pointer}
+main{max-width:1280px;margin:0 auto;padding:28px 16px 80px}
+.intro{max-width:760px;color:var(--pg-muted)}
+.intro h1{color:var(--pg-fg);font-size:26px;margin:0 0 8px;font-weight:600;letter-spacing:-.01em}
+.intro p{margin:0 0 8px}
+.concept{display:grid;grid-template-columns:minmax(260px,340px) 1fr;gap:28px;padding:40px 0;border-top:1px solid var(--pg-line);scroll-margin-top:60px}
+.concept:first-of-type{margin-top:24px}
+.info h2{margin:0 0 6px;font-size:21px;font-weight:600;letter-spacing:-.01em}
+.info h2 small{color:var(--pg-muted);font-weight:500;margin-right:8px}
+.info p{margin:0 0 14px}
+.info h3{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--pg-muted);margin:16px 0 6px;font-weight:600}
+.info dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:13.5px}
+.info dt{color:var(--pg-muted)}
+.info dd{margin:0}
+.sw{display:grid;grid-template-columns:auto auto auto;gap:4px 10px;font-size:12.5px;align-items:center;font-family:ui-monospace,Menlo,monospace}
+.sw span.n{font-family:system-ui,sans-serif;color:var(--pg-muted);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:6px}
+.chip i{width:14px;height:14px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.35)}
+.phones{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.phones figure{margin:0}
+.phones figcaption{font-size:12px;color:var(--pg-muted);margin-top:8px;text-align:center}
+@media (max-width:980px){.concept{grid-template-columns:1fr}}
+@media (max-width:760px){:root{--z:.4}.phones{gap:10px}.ctl{margin-left:0}.bar{position:static}}
+
+/* ───────────── shared phone skeleton (412×915 dp) ───────────── */
+.phone{zoom:var(--z);width:412px;height:915px;display:flex;flex-direction:column;padding:0 16px;background:var(--bg);color:var(--fg);font-family:var(--ui);border-radius:40px;overflow:hidden;flex:none;box-shadow:0 0 0 1px rgba(127,127,127,.25),0 10px 30px rgba(0,0,0,.12);-webkit-font-smoothing:antialiased;user-select:none}
+.phone *{box-sizing:border-box}
+.phone button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.phone .status{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font:500 14px system-ui,sans-serif;color:var(--fg)}
+.phone .sys{display:flex;gap:6px;align-items:center}
+.phone .top{height:48px;flex:none;display:flex;align-items:center;justify-content:center;position:relative}
+.phone .title{font-size:15px;color:var(--muted);font-weight:500}
+.phone .menu{position:absolute;right:-6px;top:0;width:48px;height:48px;display:grid;place-items:center;color:var(--muted)}
+.phone .readout{text-align:center;padding:2px 0 20px;flex:none}
+.phone .time{font-family:var(--num);font-size:var(--time-size,100px);font-weight:var(--time-w,600);line-height:1.02;letter-spacing:var(--time-ls,-.02em);font-variant-numeric:tabular-nums lining-nums;white-space:nowrap}
+.phone .time span{display:inline-block}
+.phone .eta{margin-top:8px;font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums}
+.phone .cols{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;flex:none}
+.phone .lbl{display:none}
+.phone .grid{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;gap:var(--gap,8px)}
+.phone .t{position:relative;height:60px;display:flex;align-items:center;justify-content:center;font-family:var(--num);font-size:var(--n-size,22px);font-weight:var(--n-w,500);font-variant-numeric:tabular-nums lining-nums;background:var(--tile);color:var(--fg);border:var(--bw,0px) solid var(--line);border-radius:var(--r)}
+.phone .t span{display:inline-block;position:relative}
+.phone .t.sel{background:var(--sel);color:var(--sel-fg);border-color:var(--sel-line,var(--sel))}
+.phone .actions{margin-top:16px}
+.phone .ampm{position:relative;isolation:isolate;display:grid;grid-template-columns:1fr 1fr;gap:var(--gap,8px);height:60px}
+.phone .seg{display:flex;align-items:center;justify-content:center;background:var(--tile);border:var(--bw,0px) solid var(--line);border-radius:var(--r);font-weight:600;font-size:16px;letter-spacing:.02em}
+.phone .seg.on{background:var(--sel);color:var(--sel-fg);border-color:var(--sel-line,var(--sel))}
+.phone .set{height:60px;display:grid;place-items:center;background:var(--set);color:var(--set-fg);border-radius:var(--r);font-weight:600;font-size:17px;border:var(--set-bw,0px) solid var(--set-line,transparent)}
+.phone .set>span{grid-area:1/1;transition:opacity var(--set-t,0ms)}
+.phone .set .b{opacity:0}
+.phone.confirmed .set .a{opacity:0}
+.phone.confirmed .set .b{opacity:1}
+.phone .spacer{flex:1}
+.phone .last{height:52px;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--muted)}
+.phone .last .in{display:flex;gap:8px;align-items:center;visibility:hidden}
+.phone .last.shown .in{visibility:visible;animation:var(--last-anim,none)}
+.phone .last .x{color:var(--fg);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;min-height:48px;padding:0 6px}
+.phone .nav{height:26px;flex:none;display:grid;place-items:center}
+.phone .nav i{width:108px;height:4px;border-radius:2px;background:var(--fg);opacity:.45}
+
+/* sliding indicator (only where a concept opts in) */
+.phone .ind{display:none;position:absolute;z-index:-1;left:var(--pad,0px);top:var(--pad,0px);width:calc((100% - 2*var(--pad,0px) - var(--igap,0px))/2);height:var(--ih,60px);background:var(--sel);border-radius:var(--ir,var(--r));transform:translate(calc(var(--col,0)*(100% + var(--igap,0px))),calc(var(--row,0)*(100% + var(--igap,0px))));transition:transform var(--slide-t,160ms) cubic-bezier(.2,.8,.2,1)}
+.phone .slide>.ind{display:block}
+.phone .grid.slide{--igap:var(--gap,8px)}
+.phone .grid.slide .t{background:transparent;transition:color var(--slide-t,160ms)}
+.phone .grid.slide .t::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--tile);border-radius:inherit;transition:opacity var(--slide-t,160ms)}
+.phone .grid.slide .t.sel::before{opacity:0}
+.phone .ampm.slide{gap:0;--ih:calc(100% - 2*var(--pad,0px))}
+.phone .ampm.slide .seg,.phone .ampm.slide .seg.on{background:transparent;border-color:transparent;transition:color var(--slide-t,160ms)}
+
+/* shared keyframes */
+@keyframes rollUp{from{transform:translateY(55%);opacity:0}}
+@keyframes rollDown{from{transform:translateY(-55%);opacity:0}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes fadeScale{from{opacity:0;transform:scale(.9)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes blank{0%,99%{opacity:0}100%{opacity:1}}
+@keyframes blink{50%{opacity:0}}
+@keyframes pop{from{transform:scale(.6)}}
+
+/* reduced motion: OS setting or the page toggle */
+@media (prefers-reduced-motion: reduce){.phone *,.phone *::before,.phone *::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}}
+body.rm .phone *,body.rm .phone *::before,body.rm .phone *::after{animation-duration:1ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+
+/* ───────────── 1 · Swiss grid ───────────── */
+.c1{--ui:"Inter Tight",system-ui,sans-serif;--num:"Inter Tight",system-ui,sans-serif;--r:0;--gap:0px;--time-size:116px;--time-w:600;--time-ls:-.05em;--n-w:500;--n-size:24px}
+.c1.light{--bg:#FFFFFF;--fg:#111111;--muted:#8C8C8C;--rule:#111111;--rule2:#D6D6D6;--tile:transparent;--sel:#111111;--sel-fg:#FFFFFF;--set:#E5321B;--set-fg:#FFFFFF}
+.c1.dark{--bg:#0C0C0C;--fg:#F2F2F2;--muted:#7A7A7A;--rule:#F2F2F2;--rule2:#2E2E2E;--tile:transparent;--sel:#F2F2F2;--sel-fg:#0C0C0C;--set:#FF4B30;--set-fg:#FFFFFF}
+.c1 .top{justify-content:flex-start}
+.c1 .title{font-weight:600;letter-spacing:-.01em}
+.c1 .readout{text-align:left;padding:0 0 20px}
+.c1 .eta{margin-top:2px;font-size:16px}
+.c1 .lbl{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);padding-bottom:6px;border-bottom:2px solid var(--rule)}
+.c1 .t{justify-content:flex-start;padding-left:12px;border-bottom:1px solid var(--rule2)}
+.c1 .t:nth-child(odd){border-right:1px solid var(--rule2)}
+.c1 .t:active:not(.sel),.c1 .seg:active:not(.on){background:var(--rule2)}
+.c1 .ampm{gap:0;border-top:2px solid var(--rule)}
+.c1 .seg{justify-content:flex-start;padding-left:12px;border-bottom:1px solid var(--rule2);font-weight:500}
+.c1 .seg:first-child{border-right:1px solid var(--rule2)}
+.c1 .set{justify-items:start;padding:0 16px;font-weight:500}
+.c1 .set .a::after{content:"  →"}
+.c1.confirmed .set{background:var(--fg);color:var(--bg)}
+.c1 .last{justify-content:flex-start;border-top:1px solid var(--rule2)}
+
+/* ───────────── 2 · Graphite & signal ───────────── */
+.c2{--ui:"Geist",system-ui,sans-serif;--num:"Geist Mono",ui-monospace,Menlo,monospace;--r:12px;--time-size:96px;--time-w:500;--time-ls:-.05em;--n-w:400;--n-size:21px;--set-t:160ms;--last-anim:rise 180ms cubic-bezier(.2,.8,.2,1)}
+.c2.light{--bg:#F4F4F2;--fg:#18181A;--muted:#8B8B8E;--tile:#E7E7E4;--sel:#18181A;--sel-fg:#F4F4F2;--set:#FF5A1F;--set-fg:#FFFFFF}
+.c2.dark{--bg:#101012;--fg:#EDEDEE;--muted:#77777C;--tile:#1D1D20;--sel:#EDEDEE;--sel-fg:#101012;--set:#FF6A2C;--set-fg:#101012}
+.c2 .colon{color:var(--set);margin:0 -.14em}
+.c2 .t,.c2 .set{transition:transform 100ms}
+.c2 .t:active,.c2 .set:active{transform:scale(.96)}
+.c2 .ampm{background:var(--tile);border-radius:var(--r);--pad:4px;--ir:9px}
+.c2 .hours .t span.swap{animation:rollUp 160ms cubic-bezier(.2,.8,.2,1) both}
+.c2 .hours .t span.swap.down{animation-name:rollDown}
+.c2 .time .tick{animation:rollUp 160ms cubic-bezier(.2,.8,.2,1)}
+
+/* ───────────── 3 · Soft paper ───────────── */
+.c3{--ui:"Manrope",system-ui,sans-serif;--num:"Manrope",system-ui,sans-serif;--r:16px;--time-w:700;--time-ls:-.035em;--n-w:600;--n-size:22px;--set-t:160ms;--last-anim:fadeIn 180ms ease-out}
+.c3.light{--bg:#F2EDE3;--fg:#2A2621;--muted:#9C9284;--tile:#E9E2D4;--tile2:#DDD4C2;--sel:#2A2621;--sel-fg:#F2EDE3;--set:#B5532B;--set-fg:#FFF8EE}
+.c3.dark{--bg:#1B1916;--fg:#ECE5D7;--muted:#8A8275;--tile:#25221E;--tile2:#312D28;--sel:#ECE5D7;--sel-fg:#1B1916;--set:#D2733F;--set-fg:#1B1916}
+.c3 .title{font-weight:600}
+.c3 .t,.c3 .seg,.c3 .set{transition:background-color 160ms ease-out,color 160ms ease-out}
+.c3 .t:active:not(.sel),.c3 .seg:active:not(.on){background:var(--tile2)}
+.c3.confirmed .set{background:var(--fg);color:var(--bg)}
+.c3 .hours .t span.swap{animation:fadeIn 180ms ease-out both}
+.c3 .time .tick{animation:fadeIn 140ms ease-out}
+
+/* ───────────── 4 · Editorial serif ───────────── */
+.c4{--ui:"Source Serif 4",Georgia,serif;--num:"Source Serif 4",Georgia,serif;--r:0;--gap:0px;--time-size:124px;--time-w:400;--time-ls:-.02em;--n-w:400;--n-size:27px;--set-t:200ms;--last-anim:fadeIn 200ms ease-out}
+.c4.light{--bg:#FBFAF6;--fg:#1B1A18;--muted:#8E887E;--rule:#DAD5CB;--tile:transparent;--accent:#8E1F1F;--sel:color-mix(in srgb,#8E1F1F 7%,transparent);--sel-fg:#8E1F1F;--set:#8E1F1F;--set-fg:#FFFFFF}
+.c4.dark{--bg:#151413;--fg:#EDE9E2;--muted:#8B857B;--rule:#2F2C29;--tile:transparent;--accent:#E26A5C;--sel:color-mix(in srgb,#E26A5C 10%,transparent);--sel-fg:#E26A5C;--set:#E26A5C;--set-fg:#151413}
+.c4 .time{font-variation-settings:"opsz" 60}
+.c4 .title{font-style:italic;font-size:18px;font-weight:400}
+.c4 .eta{font-style:italic;font-size:18px;margin-top:2px}
+.c4 .lbl{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding-bottom:6px;border-bottom:1px solid var(--fg)}
+.c4 .t{border-bottom:1px solid var(--rule);transition:background-color 180ms,color 180ms}
+.c4 .t:active:not(.sel){background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.c4 .t.sel{font-weight:600}
+.c4 .t span::after{content:"";position:absolute;left:-3px;right:-3px;bottom:-5px;height:3px;background:var(--accent);transform:scaleX(0);transition:transform 180ms cubic-bezier(.2,.8,.2,1)}
+.c4 .t.sel span::after{transform:scaleX(1)}
+.c4 .ampm{gap:0}
+.c4 .seg{border-bottom:1px solid var(--rule);font-weight:400;font-size:17px;letter-spacing:.12em;transition:color 180ms}
+.c4 .seg.on{background:transparent;color:var(--accent);border-color:var(--accent);border-bottom-width:3px;font-weight:600}
+.c4 .set{font-style:italic;font-weight:400;font-size:20px}
+.c4 .hours .t span.swap{animation:fadeIn 200ms ease-out both}
+.c4 .time .tick{animation:fadeIn 160ms ease-out}
+.c4 .last{font-style:italic;font-size:15px}
+
+/* ───────────── 5 · Instrument ───────────── */
+.c5{--ui:"JetBrains Mono",ui-monospace,Menlo,monospace;--num:"JetBrains Mono",ui-monospace,Menlo,monospace;--r:4px;--bw:1px;--time-size:104px;--time-w:300;--time-ls:-.06em;--n-w:400;--n-size:22px}
+.c5.light{--bg:#D8DDCF;--fg:#1E271D;--muted:#66705F;--line:#A9B19F;--tile:transparent;--sel:#1E271D;--sel-fg:#D8DDCF;--set:#1E271D;--set-fg:#D8DDCF}
+.c5.dark{--bg:#0A0A09;--fg:#FFB13B;--muted:#8C6B36;--line:#3A2E1B;--tile:transparent;--sel:#FFB13B;--sel-fg:#0A0A09;--set:#FFB13B;--set-fg:#0A0A09}
+.c5 .title{text-transform:uppercase;letter-spacing:.24em;font-size:12px}
+.c5 .eta{text-transform:uppercase;letter-spacing:.12em;font-size:13px}
+.c5 .lbl{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.c5 .t:active:not(.sel),.c5 .seg:active:not(.on){background:color-mix(in srgb,var(--fg) 45%,transparent)}
+.c5 .ampm{gap:0}
+.c5 .seg{font-weight:400;letter-spacing:.14em}
+.c5 .seg:first-child{border-radius:4px 0 0 4px}
+.c5 .seg:last-child{border-radius:0 4px 4px 0;border-left:0}
+.c5 .set{text-transform:uppercase;letter-spacing:.14em;font-size:15px;font-weight:600}
+.c5.confirmed .set .b{animation:blink 240ms steps(1) 2}
+.c5 .hours .t span.swap{animation:blank 60ms steps(1) both}
+.c5 .last{text-transform:uppercase;letter-spacing:.1em;font-size:12px}
+
+/* ───────────── 6 · Utilitarian ───────────── */
+.c6{--ui:"Archivo",Arial,sans-serif;--num:"Archivo",Arial,sans-serif;--r:0;--bw:2px;--time-size:118px;--time-w:800;--time-ls:-.035em;--n-w:700;--n-size:24px}
+.c6.light{--bg:#FFFFFF;--fg:#000000;--muted:#6B6B6B;--line:#000000;--tile:#FFFFFF;--sel:#FFD400;--sel-fg:#000000;--sel-line:#000000;--set:#000000;--set-fg:#FFFFFF;--shadow:#FFD400}
+.c6.dark{--bg:#000000;--fg:#FFFFFF;--muted:#8A8A8A;--line:#5C5C5C;--tile:#000000;--sel:#FFD400;--sel-fg:#000000;--sel-line:#FFD400;--set:#FFFFFF;--set-fg:#000000;--shadow:#FFD400}
+.c6 .title{text-transform:uppercase;font-weight:800;letter-spacing:.1em;font-size:13px}
+.c6 .eta{font-weight:600;color:var(--fg);font-size:16px}
+.c6 .t:active:not(.sel),.c6 .seg:active:not(.on){background:var(--fg);color:var(--bg)}
+.c6 .ampm{gap:0}
+.c6 .seg{font-weight:800;font-size:17px}
+.c6 .seg+.seg{border-left:0}
+.c6 .set{width:calc(100% - 4px);text-transform:uppercase;font-weight:800;letter-spacing:.06em;box-shadow:4px 4px 0 var(--shadow);transition:transform 60ms,box-shadow 60ms}
+.c6 .set:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--shadow)}
+.c6.confirmed .set{background:var(--sel);color:#000}
+.c6 .last{font-weight:600}
+
+/* ───────────── 7 · Wallpaper tonal ───────────── */
+.c7{--ui:"Figtree",system-ui,sans-serif;--num:"Figtree",system-ui,sans-serif;--r:20px;--time-w:600;--time-ls:-.04em;--n-w:500;--n-size:23px;--set-t:160ms;--last-anim:rise 180ms cubic-bezier(.2,.8,.2,1)}
+.c7.light{--bg:#F2F5EE;--fg:#1A2318;--muted:#76826F;--tile:#E2E9DB;--sel:#3E6B3A;--sel-fg:#FFFFFF;--set:#1A2318;--set-fg:#F2F5EE}
+.c7.dark{--bg:#11150F;--fg:#E1E8DA;--muted:#87937F;--tile:#1D241A;--sel:#A7D49A;--sel-fg:#10200D;--set:#E1E8DA;--set-fg:#11150F}
+.c7 .t{transition:background-color 180ms ease-out,color 180ms ease-out,border-radius 180ms cubic-bezier(.2,.8,.2,1),transform 100ms}
+.c7 .t.sel{border-radius:12px}
+.c7 .t:active,.c7 .set:active{transform:scale(.97)}
+.c7 .set{transition:background-color 180ms,color 180ms,transform 100ms}
+.c7.confirmed .set{background:var(--sel);color:var(--sel-fg)}
+.c7 .ampm{background:var(--tile);border-radius:var(--r);--pad:4px;--ir:16px}
+.c7 .hours .t span.swap{animation:fadeScale 160ms cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*12ms)}
+.c7 .time .tick{animation:fadeIn 140ms ease-out}
+
+/* ───────────── 8 · Nightstand ───────────── */
+.c8{--ui:"IBM Plex Sans",system-ui,sans-serif;--num:"IBM Plex Sans",system-ui,sans-serif;--r:999px;--bw:1.5px;--time-size:108px;--time-w:300;--time-ls:-.03em;--n-w:400;--n-size:22px;--set-bw:1.5px;--set-t:200ms;--last-anim:fadeIn 200ms ease-out}
+.c8.light{--bg:#ECE8E3;--fg:#3A3430;--muted:#9A9189;--line:#D3CBC2;--tile:transparent;--sel:transparent;--sel-fg:#B4561E;--sel-line:#B4561E;--ember:#B4561E;--set:#3A3430;--set-fg:#ECE8E3;--set-line:#3A3430}
+.c8.dark{--bg:#0C0A09;--fg:#B9AEA2;--muted:#615850;--line:#27211D;--tile:transparent;--sel:transparent;--sel-fg:#E39256;--sel-line:#E39256;--ember:#E39256;--set:#1F1915;--set-fg:#E39256;--set-line:#3A2A1F}
+.c8 .title{font-weight:400;letter-spacing:.02em}
+.c8 .t,.c8 .seg{transition:border-color 200ms ease-out,color 200ms ease-out}
+.c8 .t.sel,.c8 .seg.on{border-width:2px;font-weight:500}
+.c8 .t:active:not(.sel),.c8 .seg:active:not(.on){border-color:var(--muted)}
+.c8 .seg{font-weight:400}
+.c8 .set{font-weight:500;transition:background-color 200ms,color 200ms,border-color 200ms}
+.c8.confirmed .set{background:transparent;color:var(--ember);border-color:var(--ember)}
+.c8 .hours .t span.swap{animation:fadeIn 200ms ease-out both}
+.c8 .time .tick{animation:fadeIn 200ms ease-out}
+
+/* ───────────── 9 · Keypad block ───────────── */
+.c9{--ui:"Space Grotesk",system-ui,sans-serif;--num:"Space Grotesk",system-ui,sans-serif;--r:16px;--time-w:500;--time-ls:-.045em;--n-w:500;--n-size:22px;--set-t:120ms;--slide-t:140ms;--last-anim:rise 160ms cubic-bezier(.2,.8,.2,1)}
+.c9.light{--bg:#F5F5F7;--fg:#141418;--muted:#8B8B95;--block:#FFFFFF;--div:#E2E2E7;--down:#ECECF0;--tile:#FFFFFF;--sel:#2350FF;--sel-fg:#FFFFFF;--set:#141418;--set-fg:#FFFFFF}
+.c9.dark{--bg:#0E0E11;--fg:#ECECF1;--muted:#7A7A85;--block:#17171C;--div:#2A2A31;--down:#22222A;--tile:#17171C;--sel:#4A70FF;--sel-fg:#FFFFFF;--set:#ECECF1;--set-fg:#0E0E11}
+.c9 .grid{gap:1px;background:var(--div);border:1px solid var(--div);border-radius:var(--r);overflow:hidden}
+.c9 .t{border-radius:0;transition:background-color 100ms}
+.c9 .t:active:not(.sel){background:var(--down)}
+.c9 .ampm{background:var(--block);border:1px solid var(--div);border-radius:var(--r);--pad:4px;--ir:12px}
+.c9 .set{transition:transform 80ms}
+.c9 .set:active{transform:translateY(1px)}
+.c9 .hours .t span.swap{animation:rollUp 140ms cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*12ms)}
+.c9 .hours .t span.swap.down{animation-name:rollDown}
+.c9 .time .tick{animation:rollUp 140ms cubic-bezier(.2,.8,.2,1)}
+
+/* ───────────── 10 · Quiet type ───────────── */
+.c10{--ui:"Instrument Sans",system-ui,sans-serif;--num:"Instrument Sans",system-ui,sans-serif;--r:999px;--time-w:500;--time-ls:-.045em;--n-w:400;--n-size:24px;--set-t:140ms;--last-anim:fadeIn 160ms ease-out}
+.c10.light{--bg:#FFFFFF;--fg:#1F1F22;--muted:#A1A1A8;--tile:transparent;--accent:#3D3BD6;--accent-fg:#FFFFFF;--sel:#3D3BD6;--sel-fg:#FFFFFF;--set:#3D3BD6;--set-fg:#FFFFFF}
+.c10.dark{--bg:#111113;--fg:#E7E7EA;--muted:#6C6C74;--tile:transparent;--accent:#9A98FF;--accent-fg:#111113;--sel:#9A98FF;--sel-fg:#111113;--set:#9A98FF;--set-fg:#111113}
+.c10 .t,.c10 .t.sel{background:transparent}
+.c10 .t.sel{color:var(--accent-fg)}
+.c10 .t span{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;transition:background-color 140ms}
+.c10 .t:active:not(.sel) span{background:color-mix(in srgb,var(--fg) 9%,transparent)}
+.c10 .t.sel span{background:var(--accent);animation:pop 140ms cubic-bezier(.3,1.35,.5,1)}
+.c10 .ampm{--pad:6px;--ir:999px}
+.c10 .seg{font-weight:500}
+.c10 .set{transition:transform 100ms}
+.c10 .set:active{transform:scale(.97)}
+.c10 .hours .t span.swap{animation:fadeIn 160ms ease-out both}
+.c10 .hours .t.sel span.swap{animation:fadeIn 160ms ease-out both}
+.c10 .time .tick{animation:fadeIn 140ms ease-out}
+</style>
+</head>
+<body>
+<div class="bar"><div class="in">
+  <strong>Alarmin · 10 styles</strong>
+  <nav id="toc"></nav>
+  <div class="ctl">
+    <label>Scale <select id="zoom"><option value=".4">40%</option><option value=".55">55%</option><option value=".72" selected>72%</option><option value="1">100%</option></select></label>
+    <label><input type="checkbox" id="rm"> Reduce motion</label>
+    <button id="reset" type="button">Reset all</button>
+  </div>
+</div></div>
+<main>
+  <section class="intro">
+    <h1>Alarmin: ten visual directions</h1>
+    <p>Same layout in every concept, at Pixel 9 Pro size (412 × 915 dp). The mock time is fixed at 09:08 and the starting state is 09:10 AM, "in 2m". Every phone is live. Tap hours and minutes, flip AM/PM (the hour index stays, so 09 becomes 21), press Set alarm to see the confirmation, then Cancel on the bottom line. Hold a target to see its pressed state.</p>
+    <p>The bottom "Set 09:10 · Cancel" line is a placeholder for the element another agent is designing. It is hidden until you press Set. All motion stays within 60–200 ms and turns off under <code>prefers-reduced-motion</code> or the toggle above. Haptic names are Android <code>HapticFeedbackConstants</code>. Every target is at least 60 dp tall.</p>
+  </section>
+  <div id="concepts"></div>
+</main>
+<script>
+const NOW = 9 * 60 + 8; // mock "now" = 09:08
+const ICONS = '<svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M1 12h2V9H1zM5 12h2V6.5H5zM9 12h2V4H9zM13 12h2V1h-2z"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 12 0 3.6a11.6 11.6 0 0 1 16 0z"/></svg><svg width="25" height="12" viewBox="0 0 25 12"><rect x=".75" y=".75" width="20" height="10.5" rx="3" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"/><rect x="2.5" y="2.5" width="13" height="7" rx="1.5" fill="currentColor"/><rect x="22" y="4" width="2" height="4" rx="1" fill="currentColor" fill-opacity=".5"/></svg>';
+const DOTS = '<svg width="4" height="18" viewBox="0 0 4 18" fill="currentColor"><circle cx="2" cy="2" r="2"/><circle cx="2" cy="9" r="2"/><circle cx="2" cy="16" r="2"/></svg>';
+const p2 = n => String(n).padStart(2, '0');
+
+const C = [
+ {id:'c1', name:'Swiss grid', labels:['Hour','Minute'],
+  idea:'A typographic table: hairline rules, left-aligned numerals, one red action. Nothing is rounded and nothing floats. It reads like a timetable.',
+  font:'Inter Tight 500/600, tabular figures (fallback: system-ui)',
+  colors:[['Paper','#FFFFFF','#0C0C0C'],['Ink','#111111','#F2F2F2'],['Rule','#D6D6D6','#2E2E2E'],['Muted','#8C8C8C','#7A7A7A'],['Signal red','#E5321B','#FF4B30']],
+  radius:'0',
+  motion:{Press:'Cell fills rule gray while held.',Select:'Hard cut, 0 ms. The ink fill just moves, because a table cell has no reason to animate.',AMPM:'Labels change in place, no motion.',Set:'Button flips red to ink and reads "✓ Set 09:10" for 1.2 s. The last line appears without a transition.'},
+  haptics:'CLOCK_TICK on select and AM/PM, CONFIRM on set.',
+  confirm:t=>'✓ Set '+t, vib:{sel:8,set:[12,60,20]}},
+ {id:'c2', name:'Graphite & signal', slideGrid:true, slideAmpm:true,
+  idea:'Monochrome graphite with a single orange accent, used only for the action and the colon. Monospaced numerals sit on soft filled tiles with no outlines.',
+  font:'Geist (UI) + Geist Mono (numerals) (fallback: system-ui / ui-monospace)',
+  colors:[['Ground','#F4F4F2','#101012'],['Tile','#E7E7E4','#1D1D20'],['Ink','#18181A','#EDEDEE'],['Muted','#8B8B8E','#77777C'],['Signal','#FF5A1F','#FF6A2C']],
+  radius:'12 dp (AM/PM thumb 9)',
+  motion:{Press:'Tile scales to 0.96, 100 ms.',Select:'Ink highlight slides from the old cell to the new one, 160 ms, cubic-bezier(.2,.8,.2,1).',AMPM:'Thumb slides. Hour labels and the big hour roll up for PM and down for AM, 160 ms.',Set:'Label crossfades to "✓ 09:10" for 1.2 s. The last line rises 8 dp and fades in, 180 ms.'},
+  haptics:'SEGMENT_TICK as the highlight lands, TOGGLE_ON/OFF for AM/PM, CONFIRM on set.',
+  confirm:t=>'✓ '+t, vib:{sel:6,set:[10,50,18]}},
+ {id:'c3', name:'Soft paper', title:'alarmin',
+  idea:'Warm uncoated-paper tones, ink for the selection and one terracotta action. Soft corners, no borders, no shadows. Calm enough for a bedside app.',
+  font:'Manrope 600/700, tabular figures (fallback: system-ui)',
+  colors:[['Paper','#F2EDE3','#1B1916'],['Tile','#E9E2D4','#25221E'],['Ink','#2A2621','#ECE5D7'],['Muted','#9C9284','#8A8275'],['Terracotta','#B5532B','#D2733F']],
+  radius:'16 dp',
+  motion:{Press:'Tile darkens one step, 160 ms ease-out.',Select:'Ink fill fades in over 160 ms while the old one fades out.',AMPM:'Hour labels crossfade, 180 ms.',Set:'Button eases from terracotta to ink and reads "Alarm set" for 1.2 s. The last line fades in.'},
+  haptics:'KEYBOARD_TAP (soft) on select, CONFIRM on set.',
+  confirm:()=>'Alarm set', vib:{sel:6,set:[10,60,16]}},
+ {id:'c4', name:'Editorial serif', labels:['Hour','Minute'],
+  idea:'Numerals set like a table of figures in a well-made book: Source Serif display numerals, hairline rows, spaced-caps headers. Oxblood marks the choice.',
+  font:'Source Serif 4 (optical size, tnum + lnum) (fallback: Georgia)',
+  colors:[['Page','#FBFAF6','#151413'],['Ink','#1B1A18','#EDE9E2'],['Rule','#DAD5CB','#2F2C29'],['Muted','#8E887E','#8B857B'],['Oxblood','#8E1F1F','#E26A5C']],
+  radius:'0',
+  motion:{Press:'Row tints 6% oxblood.',Select:'Underline draws out from the center in 180 ms while the old one retracts. The row tint fades with it.',AMPM:'Labels fade through, 200 ms.',Set:'Italic "Set for 9:10 a.m." replaces the label for 1.4 s. The last line fades in.'},
+  haptics:'CLOCK_TICK on select, CONFIRM on set.',
+  confirm:(t,h,m)=>`Set for ${h%12||12}:${p2(m)} ${h<12?'a.m.':'p.m.'}`, hold:1400, vib:{sel:8,set:[12,60,20]}},
+ {id:'c5', name:'Instrument', labels:['HR · 24H','MIN'],
+  idea:'A single-ink readout, like a panel instrument: monospaced, uppercase labels, inverted selection. Light mode is reflective gray-green. Dark mode is amber on black, easy on night eyes.',
+  font:'JetBrains Mono 300/400/600 (fallback: ui-monospace, Menlo)',
+  colors:[['Ground','#D8DDCF','#0A0A09'],['Ink / amber','#1E271D','#FFB13B'],['Frame','#A9B19F','#3A2E1B'],['Dim','#66705F','#8C6B36']],
+  radius:'4 dp',
+  motion:{Press:'Cell inverts at 45% while held.',Select:'Stepped invert with no easing, like a display segment.',AMPM:'Labels blank for one 60 ms frame, then redraw.',Set:'"SET OK" blinks twice (2 × 120 ms). The last line appears at once.'},
+  haptics:'CLOCK_TICK on select, VIRTUAL_KEY on AM/PM, CONFIRM on set.',
+  confirm:()=>'SET OK', vib:{sel:5,set:[8,40,8,40,8]}},
+ {id:'c6', name:'Utilitarian',
+  idea:'Bold, hard-edged and high-contrast: 2 dp borders, a heavy grotesk and a safety-yellow selection. Readable at arm’s length without glasses.',
+  font:'Archivo 700/800 (fallback: Arial)',
+  colors:[['Ground','#FFFFFF','#000000'],['Ink','#000000','#FFFFFF'],['Frame','#000000','#5C5C5C'],['Muted','#6B6B6B','#8A8A8A'],['Safety yellow','#FFD400','#FFD400']],
+  radius:'0',
+  motion:{Press:'Cell inverts to solid ink at once.',Select:'Yellow, instant.',AMPM:'Instant.',Set:'A hard 4 dp yellow offset collapses on press so the button travels 4 dp, 60 ms. It reads "SET ✓" on yellow for 1.2 s.'},
+  haptics:'VIRTUAL_KEY on every tap, CONFIRM (strong) on set.',
+  confirm:()=>'SET ✓', vib:{sel:14,set:[30,40,30]}},
+ {id:'c7', name:'Wallpaper tonal', slideAmpm:true,
+  idea:'Keeps wallpaper color, shown here with a sage example, but drops Material’s outlines, pills and checkmarks for borderless tonal tiles, a solid selection and a dark ink action. Color is personal and shape stays quiet.',
+  font:'Figtree 500/600 (fallback: system-ui)',
+  colors:[['Surface','#F2F5EE','#11150F'],['Tile','#E2E9DB','#1D241A'],['Primary','#3E6B3A','#A7D49A'],['Ink','#1A2318','#E1E8DA'],['Muted','#76826F','#87937F']],
+  radius:'20 dp, tightening to 12 when selected',
+  motion:{Press:'Tile shrinks to 0.97, 100 ms.',Select:'Fill fades in as the corner tightens from 20 to 12 dp, 180 ms.',AMPM:'Thumb slides, 160 ms. Hour labels fade and scale in with a 12 ms stagger per cell.',Set:'Fill shifts to primary and reads "✓ Alarm set" for 1.2 s. The last line rises.'},
+  haptics:'CLOCK_TICK on select, TOGGLE_ON/OFF on AM/PM, CONFIRM on set.',
+  confirm:()=>'✓ Alarm set', vib:{sel:8,set:[12,60,20]}},
+ {id:'c8', name:'Nightstand',
+  idea:'Built for 2 a.m. Dark is the primary mode, nothing is pure white, numerals are light-weight, and the selection is a warm ring instead of a bright fill. Light mode is a muted warm gray.',
+  font:'IBM Plex Sans 300/400/500, tabular figures (fallback: system-ui)',
+  colors:[['Ground','#ECE8E3','#0C0A09'],['Text','#3A3430','#B9AEA2'],['Line','#D3CBC2','#27211D'],['Muted','#9A9189','#615850'],['Ember','#B4561E','#E39256']],
+  radius:'full pill',
+  motion:{Press:'Outline brightens, 200 ms.',Select:'Ring fades in, 200 ms ease-out. Nothing moves.',AMPM:'Labels dissolve, 200 ms.',Set:'Button turns into an ember outline reading "Set · 09:10" for 1.4 s. The last line fades in over 200 ms.'},
+  haptics:'Lightest set: CLOCK_TICK on select, CONFIRM on set, none on AM/PM.',
+  confirm:t=>'Set · '+t, hold:1400, vib:{sel:4,set:[8,80,12]}},
+ {id:'c9', name:'Keypad block', slideAmpm:true,
+  idea:'Each column is one solid block divided by 1 dp lines, like a keypad. Fewer shapes on screen, straight alignments, and one blue for the selection.',
+  font:'Space Grotesk 500 (fallback: system-ui)',
+  colors:[['Ground','#F5F5F7','#0E0E11'],['Block','#FFFFFF','#17171C'],['Divider','#E2E2E7','#2A2A31'],['Ink','#141418','#ECECF1'],['Blue','#2350FF','#4A70FF']],
+  radius:'16 dp outer, 0 inner (thumb 12)',
+  motion:{Press:'Key darkens like a key going down, 100 ms. Set dips 1 dp.',Select:'Blue fills in 100 ms.',AMPM:'Thumb slides in its block, 140 ms. Hour labels roll like an odometer with a 12 ms stagger.',Set:'"✓ Set" for 1.2 s. The last line slides up, 160 ms.'},
+  haptics:'KEYBOARD_TAP on every key, CONFIRM on set.',
+  confirm:()=>'✓ Set', vib:{sel:6,set:[10,50,18]}},
+ {id:'c10', name:'Quiet type', slideAmpm:true,
+  idea:'No containers: just numerals on a clean ground, with the choice shown as a solid circle. Each hit area is still a full 86 × 60 dp even though nothing is drawn there.',
+  font:'Instrument Sans 400/500, tabular figures (fallback: system-ui)',
+  colors:[['Ground','#FFFFFF','#111113'],['Ink','#1F1F22','#E7E7EA'],['Muted','#A1A1A8','#6C6C74'],['Indigo','#3D3BD6','#9A98FF']],
+  radius:'circle 56 dp, pills',
+  motion:{Press:'A faint circle appears under the finger.',Select:'Circle pops from 0.6 to 1 with a slight overshoot, 140 ms.',AMPM:'Pill slides, 160 ms. Labels fade in.',Set:'Label changes to "✓ Set for 09:10". The last line fades in.'},
+  haptics:'CLOCK_TICK on select, SEGMENT_TICK on AM/PM, CONFIRM on set.',
+  confirm:t=>'✓ Set for '+t, vib:{sel:6,set:[10,50,18]}},
+];
+
+function buzz(p){try{if(navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(p)}catch(e){}}
+function retrigger(el, ...cls){el.classList.remove('swap','up','down','tick');void el.offsetWidth;el.classList.add(...cls)}
+
+function makePhone(c, mode){
+  const el = document.createElement('div');
+  el.className = `phone ${c.id} ${mode}`;
+  const lbl = i => c.labels ? `<div class="lbl"><span>${c.labels[i]}</span></div>` : '';
+  const hours = [...Array(12)].map((_,i)=>`<button class="t" data-h="${i}" style="--i:${i}"><span>${p2(i)}</span></button>`).join('');
+  const mins = [...Array(12)].map((_,i)=>`<button class="t" data-m="${i*5}"><span>${p2(i*5)}</span></button>`).join('');
+  el.innerHTML = `
+   <div class="status"><span>9:08</span><span class="sys">${ICONS}</span></div>
+   <header class="top"><span class="title">${c.title||'Alarmin'}</span><button class="menu" aria-label="More">${DOTS}</button></header>
+   <section class="readout"><div class="time"><span class="hh">09</span><span class="colon">:</span><span class="mm">10</span></div><div class="eta">in 2m</div></section>
+   <div class="cols pick">
+     <div class="col hours">${lbl(0)}<div class="grid${c.slideGrid?' slide':''}">${hours}<i class="ind"></i></div></div>
+     <div class="col mins">${lbl(1)}<div class="grid${c.slideGrid?' slide':''}">${mins}<i class="ind"></i></div></div>
+   </div>
+   <div class="cols actions">
+     <div class="ampm${c.slideAmpm?' slide':''}"><button class="seg" data-pm="0"><span>AM</span></button><button class="seg" data-pm="1"><span>PM</span></button><i class="ind"></i></div>
+     <button class="set"><span class="a">Set alarm</span><span class="b"></span></button>
+   </div>
+   <div class="spacer"></div>
+   <footer class="last"><span class="in"><span class="lt"></span><span>·</span><button class="x">Cancel</button></span></footer>
+   <div class="nav"><i></i></div>`;
+
+  const st = {h:9, m:10, pm:false};
+  const $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)];
+  const hh = $('.hh'), mm = $('.mm'), eta = $('.eta');
+  let timer;
+
+  function render(first){
+    const H = st.h + (st.pm ? 12 : 0);
+    $$('[data-h]').forEach(b => b.classList.toggle('sel', +b.dataset.h === st.h));
+    $$('[data-m]').forEach(b => b.classList.toggle('sel', +b.dataset.m === st.m));
+    $$('.seg').forEach(b => b.classList.toggle('on', (+b.dataset.pm === 1) === st.pm));
+    const [hi, mi] = el.querySelectorAll('.grid .ind');
+    hi.style.cssText = `--col:${st.h%2};--row:${st.h>>1}`;
+    mi.style.cssText = `--col:${(st.m/5)%2};--row:${(st.m/5)>>1}`;
+    $('.ampm .ind').style.cssText = `--col:${st.pm?1:0}`;
+    if (hh.textContent !== p2(H)) { hh.textContent = p2(H); if(!first) retrigger(hh,'tick'); }
+    if (mm.textContent !== p2(st.m)) { mm.textContent = p2(st.m); if(!first) retrigger(mm,'tick'); }
+    let d = (H*60 + st.m - NOW + 1440) % 1440 || 1440;
+    const dh = Math.floor(d/60), dm = d%60;
+    eta.textContent = 'in ' + (dh ? dh+'h' + (dm ? ' '+dm+'m' : '') : dm+'m');
+  }
+
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.h !== undefined) { st.h = +b.dataset.h; buzz(c.vib.sel); render(); }
+    else if (b.dataset.m !== undefined) { st.m = +b.dataset.m; buzz(c.vib.sel); render(); }
+    else if (b.dataset.pm !== undefined) {
+      const pm = b.dataset.pm === '1'; if (pm === st.pm) return;
+      st.pm = pm; buzz(c.vib.sel);
+      $$('.hours .t span').forEach((s,i) => { s.textContent = p2(i + (pm?12:0)); retrigger(s,'swap', pm?'up':'down'); });
+      render();
+    }
+    else if (b.classList.contains('set')) {
+      const H = st.h + (st.pm?12:0), t = p2(H)+':'+p2(st.m);
+      $('.set .b').textContent = c.confirm(t, H, st.m);
+      el.classList.remove('confirmed'); void el.offsetWidth; el.classList.add('confirmed');
+      clearTimeout(timer); timer = setTimeout(() => el.classList.remove('confirmed'), c.hold || 1200);
+      $('.lt').textContent = 'Set ' + t;
+      const f = $('.last'); f.classList.remove('shown'); void f.offsetWidth; f.classList.add('shown');
+      buzz(c.vib.set);
+    }
+    else if (b.classList.contains('x')) { $('.last').classList.remove('shown'); buzz(c.vib.sel); }
+  });
+
+  el.reset = () => {
+    st.h = 9; st.m = 10; st.pm = false; clearTimeout(timer);
+    el.classList.remove('confirmed'); $('.last').classList.remove('shown');
+    $$('.hours .t span').forEach((s,i) => { s.classList.remove('swap','up','down'); s.textContent = p2(i); });
+    render(true);
+  };
+  render(true);
+  return el;
+}
+
+const root = document.getElementById('concepts'), toc = document.getElementById('toc'), phones = [];
+C.forEach((c, n) => {
+  const sec = document.createElement('section');
+  sec.className = 'concept'; sec.id = c.id;
+  const sw = c.colors.map(([k,l,d]) => `<span class="n">${k}</span><span class="chip"><i style="background:${l}"></i>${l}</span><span class="chip"><i style="background:${d}"></i>${d}</span>`).join('');
+  const mo = Object.entries(c.motion).map(([k,v]) => `<dt>${k==='AMPM'?'AM ↔ PM':k}</dt><dd>${v}</dd>`).join('');
+  sec.innerHTML = `<div class="info">
+     <h2><small>${n+1}</small>${c.name}</h2>
+     <p>${c.idea}</p>
+     <h3>Tokens</h3>
+     <dl><dt>Font</dt><dd>${c.font}</dd><dt>Radius</dt><dd>${c.radius}</dd></dl>
+     <h3>Color · light / dark</h3>
+     <div class="sw">${sw}</div>
+     <h3>Interaction</h3>
+     <dl>${mo}<dt>Haptics</dt><dd>${c.haptics}</dd></dl>
+   </div><div class="phones"></div>`;
+  const box = sec.querySelector('.phones');
+  ['light','dark'].forEach(mode => {
+    const fig = document.createElement('figure');
+    const p = makePhone(c, mode); phones.push(p);
+    fig.append(p);
+    fig.insertAdjacentHTML('beforeend', `<figcaption>${mode === 'light' ? 'Light' : 'Dark'}</figcaption>`);
+    box.append(fig);
+  });
+  root.append(sec);
+  toc.insertAdjacentHTML('beforeend', `<a href="#${c.id}">${n+1} ${c.name}</a>`);
+});
+
+document.getElementById('zoom').addEventListener('change', e => document.documentElement.style.setProperty('--z', e.target.value));
+document.getElementById('rm').addEventListener('change', e => document.body.classList.toggle('rm', e.target.checked));
+document.getElementById('reset').addEventListener('click', () => phones.forEach(p => p.reset()));
+</script>
+</body>
+</html>

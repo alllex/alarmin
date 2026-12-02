@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alarmin Whisper Arcs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Page chrome */
+  :root { --page: #E9E3D7; --page-text: #2A2621; --page-muted: #7D7467; --rule: #D8D0C1; --note: #F6F1E7; color-scheme: light; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --page: #121110; --page-text: #ECE5D7; --page-muted: #8A8275; --rule: #2C2925; --note: #1E1C19; color-scheme: dark; }
+  }
+  :root[data-theme="dark"] { --page: #121110; --page-text: #ECE5D7; --page-muted: #8A8275; --rule: #2C2925; --note: #1E1C19; color-scheme: dark; }
+
+  /* Soft paper tokens, from ui/theme/Theme.kt */
+  .phone { --paper: #F2EDE3; --ink: #2A2621; --muted: #9C9284; --tile: #E9E2D4; --press: #DDD4C2;
+           --terracotta: #B5532B; --on-terracotta: #FFF8EE; --arc-quiet: #D3CABA; }
+  .phone.dark { --paper: #1B1916; --ink: #ECE5D7; --muted: #8A8275; --tile: #25221E; --press: #312D28;
+                --terracotta: #D2733F; --on-terracotta: #1B1916; --arc-quiet: #3F3A33; }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--page-text);
+         font: 15px/1.5 Manrope, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1340px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: -.01em; }
+  .lede { color: var(--page-muted); margin: 0 0 14px; max-width: 82ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 0 0 28px; }
+  .controls label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 600;
+    background: var(--note); border-radius: 999px; padding: 6px 14px; }
+  .rm-note { display: none; color: var(--page-muted); font-size: 14px; max-width: 70ch; }
+  @media (prefers-reduced-motion: reduce) { .rm-note { display: block; } }
+  #pause { position: absolute; opacity: 0; pointer-events: none; }
+  #pause:checked ~ main .phone, #pause:checked ~ main .phone * { animation-play-state: paused !important; }
+  #pause:focus-visible ~ main .controls label { outline: 2px solid var(--page-text); }
+  .pause-on { display: none; }
+  #pause:checked ~ main .pause-on { display: inline; }
+  #pause:checked ~ main .pause-off { display: none; }
+
+  .variant { border-top: 1px solid var(--rule); padding-top: 18px; margin-bottom: 40px; }
+  h2 { font-size: 19px; margin: 0 0 2px; }
+  h2 .tag { color: var(--page-muted); font-weight: 500; font-size: 14px; margin-left: 6px; }
+  .variant > p { color: var(--page-muted); margin: 0 0 14px; max-width: 82ch; }
+  .pair { display: flex; flex-wrap: wrap; gap: 20px; }
+  .strip { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .strip figure { margin: 0; }
+  .strip img { width: 150px; max-width: calc(33vw - 16px); height: auto; display: block; border-radius: 12px; }
+  .strip figcaption { color: var(--page-muted); font-size: 12px; text-align: center; margin-top: 3px; }
+  .strip-title { width: 100%; color: var(--page-muted); font-size: 13px; font-weight: 600; margin: 0; }
+
+  /* The mock phone: the real screen at 0.73 scale (412 dp wide -> 300 px). Every height is fixed,
+     so the CSS-only flight lands exactly on the bottom line. */
+  .phone { width: 300px; height: 640px; border-radius: 28px; overflow: hidden; flex: none;
+    background: var(--paper); color: var(--ink); position: relative;
+    font-family: Manrope, system-ui, sans-serif; font-feature-settings: "tnum";
+    box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 10px 30px rgba(40,30,20,.12);
+    display: flex; flex-direction: column; user-select: none; }
+  .status { height: 26px; padding: 6px 18px 0; font-size: 11px; font-weight: 500; }
+  .screen { height: 596px; display: flex; flex-direction: column; padding: 0 12px; position: relative; }
+  .title { height: 35px; flex: none; display: flex; align-items: center; justify-content: center; position: relative;
+    color: var(--muted); font-weight: 600; font-size: 17.5px; }
+  .title i { position: absolute; right: 2px; font-style: normal; font-size: 15px; }
+  .bigline, .ghostline { height: 54px; flex: none; text-align: center; }
+  .ghostline { position: absolute; left: 0; right: 0; top: 35px; pointer-events: none; z-index: 2; }
+  .time { position: relative; display: inline-block; }
+  .bigline .time, .ghost { font-size: 47px; line-height: 54px; font-weight: 700; letter-spacing: -.035em; }
+  .time svg { position: absolute; top: 50%; overflow: visible; }
+  .time svg.r { left: 100%; transform: translateY(-50%); }
+  .time svg.l { right: 100%; transform: translateY(-50%) scaleX(-1); }
+  .ring, .ring path { transform-box: view-box; }
+  .bigline svg { color: var(--arc-rest); }
+  .until { height: 18px; flex: none; margin-bottom: 12px; text-align: center; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 18px; }
+  .cols { display: flex; gap: 12px; flex: none; }
+  .col { flex: 1; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+  .tile { height: 55px; display: flex; align-items: center; justify-content: center; border-radius: 12px;
+    background: var(--tile); font-size: 16px; font-weight: 600; }
+  .tile.sel { background: var(--ink); color: var(--paper); }
+  .tile.tr { border-top-right-radius: 26px; } .tile.br { border-bottom-right-radius: 26px; }
+  .tile.tl { border-top-left-radius: 26px; } .tile.bl { border-bottom-left-radius: 26px; }
+  .tile.lowhalf { margin-top: 6px; }
+  .halves { display: flex; gap: 3px; margin-top: 9px; }
+  .halves .tile { flex: 1; height: 44px; font-size: 12px; letter-spacing: .02em; }
+  .set { position: relative; margin-top: 9px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    background: var(--terracotta); color: var(--on-terracotta); font-size: 12.5px; font-weight: 600; }
+  .lastline { position: absolute; left: 0; right: 0; top: 538px; height: 46px; display: grid; place-items: center; }
+  .lastline .layer { grid-area: 1 / 1; }
+  .lastline .time { font-size: 16px; line-height: 22px; font-weight: 600; }
+  .lastline svg { color: var(--arc-quiet); }
+  .lastline .old .t { color: var(--muted); }
+  .lastline .new .t { color: var(--ink); }
+  .lastline .new { opacity: 0; }
+  .homebar { height: 18px; display: flex; justify-content: center; }
+  .homebar::after { content: ""; width: 100px; height: 3px; border-radius: 2px; background: var(--muted); opacity: .7; }
+  /* A soft paper halo keeps the copy readable while it crosses the selected tiles. */
+  .ghost { opacity: 0; transform-origin: 50% 50%; filter: drop-shadow(0 0 1.5px var(--paper)) drop-shadow(0 0 4px var(--paper)); }
+
+  /* The press indicator: a fingertip that lands on Set alarm. */
+  .finger { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+    background: color-mix(in srgb, var(--ink) 22%, transparent); border: 2px solid color-mix(in srgb, var(--paper) 85%, transparent);
+    opacity: 0; pointer-events: none; }
+
+  /* One shared loop. Every animated element runs the full cycle, so they stay in step. */
+  .phone .ghost, .phone .ghost svg, .phone .lastline .new, .phone .lastline .old, .phone .finger, .phone .set,
+  .phone .bigline svg, .phone .bigline .ring, .phone .bigline path, .phone .lastline .new svg {
+    animation-duration: 4500ms; animation-iteration-count: infinite; animation-timing-function: ease-out; animation-fill-mode: both; }
+  .phone .lastline .old { animation-name: old; }
+  @keyframes old { 0%, 23.333% { opacity: 1; } 26.000%, 86.667% { opacity: 0; } 93.333%, 100% { opacity: 1; } }
+  .phone .finger { animation-name: finger; }
+  @keyframes finger {
+    0%, 12.444% { opacity: 0; transform: scale(1.5); }
+    15.556% { opacity: 1; transform: scale(.82); }
+    18.222% { opacity: 1; transform: scale(.9); }
+    22.222%, 100% { opacity: 0; transform: scale(1.15); }
+  }
+  .phone .set { animation-name: set-press; }
+  @keyframes set-press { 0%, 15.333% { filter: brightness(1); } 16.444%, 18.444% { filter: brightness(.88); } 21.333%, 100% { filter: brightness(1); } }
+
+  .w1 { --arc-rest: color-mix(in srgb, var(--terracotta) 35%, var(--paper));
+          --arc-hi: color-mix(in srgb, var(--terracotta) 65%, var(--paper)); }
+  .w1 .ghost { animation-name: w1-fly; }
+  @keyframes w1-fly {
+    0%, 23.311% { opacity: 0; transform: translateY(0) scale(1); }
+    23.333% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(.3,.7,.4,1); }
+    30.053% { opacity: 1; transform: translateY(501px) scale(0.3404); animation-timing-function: cubic-bezier(.4,0,.3,1); }
+    31.778% { opacity: 1; transform: translateY(499px) scale(0.3404); }
+    34.000%, 100% { opacity: 0; transform: translateY(499px) scale(0.3404); }
+  }
+  .w1 .ghost svg { animation-name: w1-ghost-arcs; }
+  @keyframes w1-ghost-arcs {
+    0%, 23.333% { color: var(--arc-hi); }
+    32.667%, 100% { color: var(--arc-quiet); }
+  }
+  .w1 .lastline .new { animation-name: w1-new; }
+  @keyframes w1-new {
+    0%, 31.778% { opacity: 0; }
+    34.000%, 82.222% { opacity: 1; }
+    87.778%, 100% { opacity: 0; }
+  }
+
+  .w1 .bigline svg { animation-name: w1-glow; }
+  @keyframes w1-glow { 0%, 16.000% { color: var(--arc-rest); } 17.778%, 23.333% { color: var(--arc-hi); } 33.333%, 100% { color: var(--arc-rest); } }
+  .w1 .bigline .ring { animation-name: w1-wobble; }
+  @keyframes w1-wobble {
+    0%, 16.000% { transform: rotate(0); } 17.778% { transform: rotate(6deg); } 19.778% { transform: rotate(-4.5deg); }
+    21.778% { transform: rotate(2.5deg); } 23.556% { transform: rotate(-1deg); } 25.333%, 100% { transform: rotate(0); }
+  }
+  .w2 { --arc-rest: color-mix(in srgb, var(--terracotta) 30%, var(--paper));
+          --arc-hi: color-mix(in srgb, var(--terracotta) 95%, var(--paper)); }
+  .w2 .ghost { animation-name: w2-fly; }
+  @keyframes w2-fly {
+    0%, 23.311% { opacity: 0; transform: translateY(0) scale(1); }
+    23.333% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(.3,.7,.4,1); }
+    29.733% { opacity: 1; transform: translateY(501px) scale(0.3404); animation-timing-function: cubic-bezier(.4,0,.3,1); }
+    31.333% { opacity: 1; transform: translateY(499px) scale(0.3404); }
+    33.556%, 100% { opacity: 0; transform: translateY(499px) scale(0.3404); }
+  }
+  .w2 .ghost svg { animation-name: w2-ghost-arcs; }
+  @keyframes w2-ghost-arcs {
+    0%, 23.333% { color: var(--arc-hi); }
+    32.222%, 100% { color: var(--arc-quiet); }
+  }
+  .w2 .lastline .new { animation-name: w2-new; }
+  @keyframes w2-new {
+    0%, 31.333% { opacity: 0; }
+    33.556%, 82.222% { opacity: 1; }
+    87.778%, 100% { opacity: 0; }
+  }
+
+  .w2 .bigline svg { animation-name: w2-glow; }
+  @keyframes w2-glow { 0%, 16.000% { color: var(--arc-rest); } 18.667%, 23.333% { color: var(--arc-hi); } 36.667%, 100% { color: var(--arc-rest); } }
+  .w2 .bigline .ring { animation-name: w2-swell; }
+  @keyframes w2-swell {
+    0%, 16.000% { transform: scale(1); animation-timing-function: cubic-bezier(.3,.7,.4,1); }
+    19.111% { transform: scale(1.07); animation-timing-function: ease-in-out; } 25.556%, 100% { transform: scale(1); }
+  }
+  .w3 { --arc-rest: color-mix(in srgb, var(--terracotta) 32%, var(--paper));
+          --arc-hi: color-mix(in srgb, var(--terracotta) 75%, var(--paper)); }
+  .w3 .ghost { animation-name: w3-fly; }
+  @keyframes w3-fly {
+    0%, 23.311% { opacity: 0; transform: translateY(0) scale(1); }
+    23.333% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(.3,.7,.4,1); }
+    30.053% { opacity: 1; transform: translateY(501px) scale(0.3404); animation-timing-function: cubic-bezier(.4,0,.3,1); }
+    31.778% { opacity: 1; transform: translateY(499px) scale(0.3404); }
+    34.000%, 100% { opacity: 0; transform: translateY(499px) scale(0.3404); }
+  }
+  .w3 .ghost svg { animation-name: w3-ghost-arcs; }
+  @keyframes w3-ghost-arcs {
+    0%, 23.333% { color: var(--arc-hi); }
+    32.667%, 100% { color: var(--arc-quiet); }
+  }
+  .w3 .lastline .new { animation-name: w3-new; }
+  @keyframes w3-new {
+    0%, 31.778% { opacity: 0; }
+    34.000%, 82.222% { opacity: 1; }
+    87.778%, 100% { opacity: 0; }
+  }
+
+  .w3 .bigline svg { animation-name: w3-glow; }
+  @keyframes w3-glow { 0%, 16.000% { color: var(--arc-rest); } 18.222%, 23.333% { color: var(--arc-hi); } 34.444%, 100% { color: var(--arc-rest); } }
+  .w3 .bigline path.a0 { animation-name: w3-step0; }
+  .w3 .bigline path.a1 { animation-name: w3-step1; }
+  @keyframes w3-step0 { 0%, 16.000% { transform: translateX(0); } 18.222% { transform: translateX(7px); } 22.222%, 100% { transform: translateX(0); } }
+  @keyframes w3-step1 { 0%, 17.778% { transform: translateX(0); } 20.000% { transform: translateX(9px); } 24.000%, 100% { transform: translateX(0); } }
+  .w4 { --arc-rest: color-mix(in srgb, var(--terracotta) 25%, var(--paper));
+          --arc-hi: color-mix(in srgb, var(--terracotta) 60%, var(--paper)); }
+  .w4 .ghost { animation-name: w4-fly; }
+  @keyframes w4-fly {
+    0%, 23.311% { opacity: 0; transform: translateY(0) scale(1); }
+    23.333% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(.3,.7,.4,1); }
+    29.413% { opacity: 1; transform: translateY(500.5px) scale(0.3404); animation-timing-function: cubic-bezier(.4,0,.3,1); }
+    30.889% { opacity: 1; transform: translateY(499px) scale(0.3404); }
+    33.111%, 100% { opacity: 0; transform: translateY(499px) scale(0.3404); }
+  }
+  .w4 .ghost svg { animation-name: w4-ghost-arcs; }
+  @keyframes w4-ghost-arcs {
+    0%, 23.333% { color: var(--arc-hi); }
+    31.778%, 100% { color: var(--arc-quiet); }
+  }
+  .w4 .lastline .new { animation-name: w4-new; }
+  @keyframes w4-new {
+    0%, 30.889% { opacity: 0; }
+    33.111%, 82.222% { opacity: 1; }
+    87.778%, 100% { opacity: 0; }
+  }
+
+  .w4 .bigline svg { animation-name: w4-glow; }
+  @keyframes w4-glow { 0%, 16.000% { color: var(--arc-rest); } 20.000%, 23.333% { color: var(--arc-hi); } 37.778%, 100% { color: var(--arc-rest); } }
+  .w4 .lastline .new svg { animation-name: w4-glint; }
+  @keyframes w4-glint { 0%, 31.778% { color: var(--arc-quiet); } 35.333% { color: var(--arc-rest); } 49.556%, 100% { color: var(--arc-quiet); } }
+</style>
+</head>
+<body>
+<input type="checkbox" id="pause">
+<main>
+  <h1>Whisper arcs: four takes on B2</h1>
+  <p class="lede">Longer and fainter arcs than B2, and each take does something different on Set alarm.
+  Every phone loops on its own every 4.5 s: rest, a fingertip presses <b>Set alarm</b>, the arcs react, a copy of the time drops to the bottom line, a pause, then a reset.
+  The filmstrip under each take shows the key moments, and design/playful-3/ has a GIF of each loop.</p>
+  <div class="controls">
+    <label for="pause"><span class="pause-off">⏸ Pause the demos</span><span class="pause-on">▶ Play the demos</span></label>
+    <span class="rm-note">Your system asks for reduced motion. These demos play anyway so the motion can be judged; pause them with the button. In the app itself, reduced motion skips the drop.</span>
+  </div>
+  <section class="variant" id="w1">
+    <h2>W1 · Wobble<span class="tag">longer, fainter; arcs wobble on press</span></h2>
+    <p>Arcs at 35% terracotta sweeping ±42°/±50°. On press they brighten a little and wobble like a struck bell, then the time drops with a 2 px settle (420 ms).</p>
+    <div class="pair">
+<div class="phone w1">
+  <div class="status">9:20</div>
+  <div class="screen">
+    <div class="title">alarmin<i>⋮</i></div>
+    <div class="bigline"><span class="time"><svg class="l" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg></span></div>
+    <div class="until">in 10h 20m</div>
+    <div class="cols">
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">01</div><div class="tile ">02</div><div class="tile ">03</div><div class="tile ">04</div><div class="tile br">05</div><div class="tile tl lowhalf">06</div><div class="tile  lowhalf sel">07</div><div class="tile ">08</div><div class="tile ">09</div><div class="tile bl">10</div><div class="tile ">11</div></div><div class="halves"><div class="tile sel">AM</div><div class="tile">PM</div></div></div>
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">05</div><div class="tile ">10</div><div class="tile ">15</div><div class="tile ">20</div><div class="tile br">25</div><div class="tile tl lowhalf">30</div><div class="tile  lowhalf">35</div><div class="tile  sel">40</div><div class="tile ">45</div><div class="tile bl">50</div><div class="tile ">55</div></div><div class="set">Set alarm<span class="finger"></span></div></div>
+    </div>
+    <div class="lastline">
+      <span class="layer old"><span class="time"><svg class="l" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg><span class="t">06:30</span><svg class="r" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg></span></span>
+      <span class="layer new"><span class="time"><svg class="l" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg></span></span>
+    </div>
+    <div class="ghostline"><span class="time ghost"><svg class="l" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg></span></div>
+  </div>
+  <div class="homebar"></div>
+</div>
+<div class="phone w1 dark">
+  <div class="status">9:20</div>
+  <div class="screen">
+    <div class="title">alarmin<i>⋮</i></div>
+    <div class="bigline"><span class="time"><svg class="l" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg></span></div>
+    <div class="until">in 10h 20m</div>
+    <div class="cols">
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">01</div><div class="tile ">02</div><div class="tile ">03</div><div class="tile ">04</div><div class="tile br">05</div><div class="tile tl lowhalf">06</div><div class="tile  lowhalf sel">07</div><div class="tile ">08</div><div class="tile ">09</div><div class="tile bl">10</div><div class="tile ">11</div></div><div class="halves"><div class="tile sel">AM</div><div class="tile">PM</div></div></div>
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">05</div><div class="tile ">10</div><div class="tile ">15</div><div class="tile ">20</div><div class="tile br">25</div><div class="tile tl lowhalf">30</div><div class="tile  lowhalf">35</div><div class="tile  sel">40</div><div class="tile ">45</div><div class="tile bl">50</div><div class="tile ">55</div></div><div class="set">Set alarm<span class="finger"></span></div></div>
+    </div>
+    <div class="lastline">
+      <span class="layer old"><span class="time"><svg class="l" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg><span class="t">06:30</span><svg class="r" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg></span></span>
+      <span class="layer new"><span class="time"><svg class="l" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg></span></span>
+    </div>
+    <div class="ghostline"><span class="time ghost"><svg class="l" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 48.80 109.62" style="width:0.4880em;height:1.0962em" aria-hidden="true"><g class="ring" style="transform-origin:-21.45px 54.81px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.25 25.37A44 44 0 0 1 11.25 84.25" stroke-width="4.5" opacity="1"/><path class="a1" d="M20.98 4.25A66 66 0 0 1 20.98 105.37" stroke-width="4.5" opacity="1"/></g></g></svg></span></div>
+  </div>
+  <div class="homebar"></div>
+</div></div>
+    <div class="strip"><p class="strip-title">Key frames (light)</p><figure><img src="playful-3/w1-0.png" alt="W1 · Wobble at 0 ms: rest" width="150" height="320"><figcaption>0 ms · rest</figcaption></figure><figure><img src="playful-3/w1-1.png" alt="W1 · Wobble at 720 ms: press" width="150" height="320"><figcaption>720 ms · press</figcaption></figure><figure><img src="playful-3/w1-2.png" alt="W1 · Wobble at 880 ms: arcs react" width="150" height="320"><figcaption>880 ms · arcs react</figcaption></figure><figure><img src="playful-3/w1-3.png" alt="W1 · Wobble at 1200 ms: drop" width="150" height="320"><figcaption>1200 ms · drop</figcaption></figure><figure><img src="playful-3/w1-4.png" alt="W1 · Wobble at 1600 ms: landed" width="150" height="320"><figcaption>1600 ms · landed</figcaption></figure><figure><img src="playful-3/w1-5.png" alt="W1 · Wobble at 4300 ms: reset" width="150" height="320"><figcaption>4300 ms · reset</figcaption></figure></div>
+  </section>
+  <section class="variant" id="w2">
+    <h2>W2 · Glow<span class="tag">longer, fainter; arcs glow on press</span></h2>
+    <p>Arcs at 30% sweeping ±46°/±56°. On press they swell slightly and glow to the full Set alarm color, then fade back as the time drops (400 ms).</p>
+    <div class="pair">
+<div class="phone w2">
+  <div class="status">9:20</div>
+  <div class="screen">
+    <div class="title">alarmin<i>⋮</i></div>
+    <div class="bigline"><span class="time"><svg class="l" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg></span></div>
+    <div class="until">in 10h 20m</div>
+    <div class="cols">
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">01</div><div class="tile ">02</div><div class="tile ">03</div><div class="tile ">04</div><div class="tile br">05</div><div class="tile tl lowhalf">06</div><div class="tile  lowhalf sel">07</div><div class="tile ">08</div><div class="tile ">09</div><div class="tile bl">10</div><div class="tile ">11</div></div><div class="halves"><div class="tile sel">AM</div><div class="tile">PM</div></div></div>
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">05</div><div class="tile ">10</div><div class="tile ">15</div><div class="tile ">20</div><div class="tile br">25</div><div class="tile tl lowhalf">30</div><div class="tile  lowhalf">35</div><div class="tile  sel">40</div><div class="tile ">45</div><div class="tile bl">50</div><div class="tile ">55</div></div><div class="set">Set alarm<span class="finger"></span></div></div>
+    </div>
+    <div class="lastline">
+      <span class="layer old"><span class="time"><svg class="l" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg><span class="t">06:30</span><svg class="r" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg></span></span>
+      <span class="layer new"><span class="time"><svg class="l" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg></span></span>
+    </div>
+    <div class="ghostline"><span class="time ghost"><svg class="l" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg></span></div>
+  </div>
+  <div class="homebar"></div>
+</div>
+<div class="phone w2 dark">
+  <div class="status">9:20</div>
+  <div class="screen">
+    <div class="title">alarmin<i>⋮</i></div>
+    <div class="bigline"><span class="time"><svg class="l" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg></span></div>
+    <div class="until">in 10h 20m</div>
+    <div class="cols">
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">01</div><div class="tile ">02</div><div class="tile ">03</div><div class="tile ">04</div><div class="tile br">05</div><div class="tile tl lowhalf">06</div><div class="tile  lowhalf sel">07</div><div class="tile ">08</div><div class="tile ">09</div><div class="tile bl">10</div><div class="tile ">11</div></div><div class="halves"><div class="tile sel">AM</div><div class="tile">PM</div></div></div>
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">05</div><div class="tile ">10</div><div class="tile ">15</div><div class="tile ">20</div><div class="tile br">25</div><div class="tile tl lowhalf">30</div><div class="tile  lowhalf">35</div><div class="tile  sel">40</div><div class="tile ">45</div><div class="tile bl">50</div><div class="tile ">55</div></div><div class="set">Set alarm<span class="finger"></span></div></div>
+    </div>
+    <div class="lastline">
+      <span class="layer old"><span class="time"><svg class="l" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg><span class="t">06:30</span><svg class="r" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg></span></span>
+      <span class="layer new"><span class="time"><svg class="l" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg></span></span>
+    </div>
+    <div class="ghostline"><span class="time ghost"><svg class="l" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 50.44 117.43" style="width:0.5044em;height:1.1743em" aria-hidden="true"><g class="ring" style="transform-origin:-19.56px 58.72px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 27.07A44 44 0 0 1 11.00 90.37" stroke-width="4" opacity="1"/><path class="a1" d="M17.34 4.00A66 66 0 0 1 17.34 113.43" stroke-width="4" opacity="1"/></g></g></svg></span></div>
+  </div>
+  <div class="homebar"></div>
+</div></div>
+    <div class="strip"><p class="strip-title">Key frames (light)</p><figure><img src="playful-3/w2-0.png" alt="W2 · Glow at 0 ms: rest" width="150" height="320"><figcaption>0 ms · rest</figcaption></figure><figure><img src="playful-3/w2-1.png" alt="W2 · Glow at 720 ms: press" width="150" height="320"><figcaption>720 ms · press</figcaption></figure><figure><img src="playful-3/w2-2.png" alt="W2 · Glow at 880 ms: arcs react" width="150" height="320"><figcaption>880 ms · arcs react</figcaption></figure><figure><img src="playful-3/w2-3.png" alt="W2 · Glow at 1200 ms: drop" width="150" height="320"><figcaption>1200 ms · drop</figcaption></figure><figure><img src="playful-3/w2-4.png" alt="W2 · Glow at 1600 ms: landed" width="150" height="320"><figcaption>1600 ms · landed</figcaption></figure><figure><img src="playful-3/w2-5.png" alt="W2 · Glow at 4300 ms: reset" width="150" height="320"><figcaption>4300 ms · reset</figcaption></figure></div>
+  </section>
+  <section class="variant" id="w3">
+    <h2>W3 · Ripple<span class="tag">longer, fainter; arcs ripple outwards</span></h2>
+    <p>Arcs at 32% sweeping ±44°/±52°. On press they step outwards one after the other, like sound leaving the digits, then the time drops (420 ms).</p>
+    <div class="pair">
+<div class="phone w3">
+  <div class="status">9:20</div>
+  <div class="screen">
+    <div class="title">alarmin<i>⋮</i></div>
+    <div class="bigline"><span class="time"><svg class="l" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg></span></div>
+    <div class="until">in 10h 20m</div>
+    <div class="cols">
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">01</div><div class="tile ">02</div><div class="tile ">03</div><div class="tile ">04</div><div class="tile br">05</div><div class="tile tl lowhalf">06</div><div class="tile  lowhalf sel">07</div><div class="tile ">08</div><div class="tile ">09</div><div class="tile bl">10</div><div class="tile ">11</div></div><div class="halves"><div class="tile sel">AM</div><div class="tile">PM</div></div></div>
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">05</div><div class="tile ">10</div><div class="tile ">15</div><div class="tile ">20</div><div class="tile br">25</div><div class="tile tl lowhalf">30</div><div class="tile  lowhalf">35</div><div class="tile  sel">40</div><div class="tile ">45</div><div class="tile bl">50</div><div class="tile ">55</div></div><div class="set">Set alarm<span class="finger"></span></div></div>
+    </div>
+    <div class="lastline">
+      <span class="layer old"><span class="time"><svg class="l" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg><span class="t">06:30</span><svg class="r" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg></span></span>
+      <span class="layer new"><span class="time"><svg class="l" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg></span></span>
+    </div>
+    <div class="ghostline"><span class="time ghost"><svg class="l" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg></span></div>
+  </div>
+  <div class="homebar"></div>
+</div>
+<div class="phone w3 dark">
+  <div class="status">9:20</div>
+  <div class="screen">
+    <div class="title">alarmin<i>⋮</i></div>
+    <div class="bigline"><span class="time"><svg class="l" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg></span></div>
+    <div class="until">in 10h 20m</div>
+    <div class="cols">
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">01</div><div class="tile ">02</div><div class="tile ">03</div><div class="tile ">04</div><div class="tile br">05</div><div class="tile tl lowhalf">06</div><div class="tile  lowhalf sel">07</div><div class="tile ">08</div><div class="tile ">09</div><div class="tile bl">10</div><div class="tile ">11</div></div><div class="halves"><div class="tile sel">AM</div><div class="tile">PM</div></div></div>
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">05</div><div class="tile ">10</div><div class="tile ">15</div><div class="tile ">20</div><div class="tile br">25</div><div class="tile tl lowhalf">30</div><div class="tile  lowhalf">35</div><div class="tile  sel">40</div><div class="tile ">45</div><div class="tile bl">50</div><div class="tile ">55</div></div><div class="set">Set alarm<span class="finger"></span></div></div>
+    </div>
+    <div class="lastline">
+      <span class="layer old"><span class="time"><svg class="l" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg><span class="t">06:30</span><svg class="r" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg></span></span>
+      <span class="layer new"><span class="time"><svg class="l" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg></span></span>
+    </div>
+    <div class="ghostline"><span class="time ghost"><svg class="l" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 49.35 112.02" style="width:0.4935em;height:1.1202em" aria-hidden="true"><g class="ring" style="transform-origin:-20.65px 56.01px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M11.00 25.44A44 44 0 0 1 11.00 86.57" stroke-width="4" opacity="1"/><path class="a1" d="M19.98 4.00A66 66 0 0 1 19.98 108.02" stroke-width="4" opacity="1"/></g></g></svg></span></div>
+  </div>
+  <div class="homebar"></div>
+</div></div>
+    <div class="strip"><p class="strip-title">Key frames (light)</p><figure><img src="playful-3/w3-0.png" alt="W3 · Ripple at 0 ms: rest" width="150" height="320"><figcaption>0 ms · rest</figcaption></figure><figure><img src="playful-3/w3-1.png" alt="W3 · Ripple at 720 ms: press" width="150" height="320"><figcaption>720 ms · press</figcaption></figure><figure><img src="playful-3/w3-2.png" alt="W3 · Ripple at 880 ms: arcs react" width="150" height="320"><figcaption>880 ms · arcs react</figcaption></figure><figure><img src="playful-3/w3-3.png" alt="W3 · Ripple at 1200 ms: drop" width="150" height="320"><figcaption>1200 ms · drop</figcaption></figure><figure><img src="playful-3/w3-4.png" alt="W3 · Ripple at 1600 ms: landed" width="150" height="320"><figcaption>1600 ms · landed</figcaption></figure><figure><img src="playful-3/w3-5.png" alt="W3 · Ripple at 4300 ms: reset" width="150" height="320"><figcaption>4300 ms · reset</figcaption></figure></div>
+  </section>
+  <section class="variant" id="w4">
+    <h2>W4 · Hush<span class="tag">longest, faintest; a glint instead of motion</span></h2>
+    <p>The faintest, widest arcs (25%, ±50°/±60°, thinner). On press they only brighten; the brightened arcs ride down and give one last glint on the bottom line (380 ms).</p>
+    <div class="pair">
+<div class="phone w4">
+  <div class="status">9:20</div>
+  <div class="screen">
+    <div class="title">alarmin<i>⋮</i></div>
+    <div class="bigline"><span class="time"><svg class="l" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg></span></div>
+    <div class="until">in 10h 20m</div>
+    <div class="cols">
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">01</div><div class="tile ">02</div><div class="tile ">03</div><div class="tile ">04</div><div class="tile br">05</div><div class="tile tl lowhalf">06</div><div class="tile  lowhalf sel">07</div><div class="tile ">08</div><div class="tile ">09</div><div class="tile bl">10</div><div class="tile ">11</div></div><div class="halves"><div class="tile sel">AM</div><div class="tile">PM</div></div></div>
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">05</div><div class="tile ">10</div><div class="tile ">15</div><div class="tile ">20</div><div class="tile br">25</div><div class="tile tl lowhalf">30</div><div class="tile  lowhalf">35</div><div class="tile  sel">40</div><div class="tile ">45</div><div class="tile bl">50</div><div class="tile ">55</div></div><div class="set">Set alarm<span class="finger"></span></div></div>
+    </div>
+    <div class="lastline">
+      <span class="layer old"><span class="time"><svg class="l" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg><span class="t">06:30</span><svg class="r" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg></span></span>
+      <span class="layer new"><span class="time"><svg class="l" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg></span></span>
+    </div>
+    <div class="ghostline"><span class="time ghost"><svg class="l" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg></span></div>
+  </div>
+  <div class="homebar"></div>
+</div>
+<div class="phone w4 dark">
+  <div class="status">9:20</div>
+  <div class="screen">
+    <div class="title">alarmin<i>⋮</i></div>
+    <div class="bigline"><span class="time"><svg class="l" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg></span></div>
+    <div class="until">in 10h 20m</div>
+    <div class="cols">
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">01</div><div class="tile ">02</div><div class="tile ">03</div><div class="tile ">04</div><div class="tile br">05</div><div class="tile tl lowhalf">06</div><div class="tile  lowhalf sel">07</div><div class="tile ">08</div><div class="tile ">09</div><div class="tile bl">10</div><div class="tile ">11</div></div><div class="halves"><div class="tile sel">AM</div><div class="tile">PM</div></div></div>
+      <div class="col"><div class="grid"><div class="tile ">00</div><div class="tile tr">05</div><div class="tile ">10</div><div class="tile ">15</div><div class="tile ">20</div><div class="tile br">25</div><div class="tile tl lowhalf">30</div><div class="tile  lowhalf">35</div><div class="tile  sel">40</div><div class="tile ">45</div><div class="tile bl">50</div><div class="tile ">55</div></div><div class="set">Set alarm<span class="finger"></span></div></div>
+    </div>
+    <div class="lastline">
+      <span class="layer old"><span class="time"><svg class="l" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg><span class="t">06:30</span><svg class="r" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg></span></span>
+      <span class="layer new"><span class="time"><svg class="l" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg></span></span>
+    </div>
+    <div class="ghostline"><span class="time ghost"><svg class="l" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg><span class="t">07:40</span><svg class="r" viewBox="0 0 52.22 121.82" style="width:0.5222em;height:1.2182em" aria-hidden="true"><g class="ring" style="transform-origin:-17.53px 60.91px"><g fill="none" stroke="currentColor" stroke-linecap="round"><path class="a0" d="M10.75 27.20A44 44 0 0 1 10.75 94.61" stroke-width="3.5" opacity="1"/><path class="a1" d="M15.47 3.75A66 66 0 0 1 15.47 118.07" stroke-width="3.5" opacity="1"/></g></g></svg></span></div>
+  </div>
+  <div class="homebar"></div>
+</div></div>
+    <div class="strip"><p class="strip-title">Key frames (light)</p><figure><img src="playful-3/w4-0.png" alt="W4 · Hush at 0 ms: rest" width="150" height="320"><figcaption>0 ms · rest</figcaption></figure><figure><img src="playful-3/w4-1.png" alt="W4 · Hush at 720 ms: press" width="150" height="320"><figcaption>720 ms · press</figcaption></figure><figure><img src="playful-3/w4-2.png" alt="W4 · Hush at 880 ms: arcs react" width="150" height="320"><figcaption>880 ms · arcs react</figcaption></figure><figure><img src="playful-3/w4-3.png" alt="W4 · Hush at 1200 ms: drop" width="150" height="320"><figcaption>1200 ms · drop</figcaption></figure><figure><img src="playful-3/w4-4.png" alt="W4 · Hush at 1600 ms: landed" width="150" height="320"><figcaption>1600 ms · landed</figcaption></figure><figure><img src="playful-3/w4-5.png" alt="W4 · Hush at 4300 ms: reset" width="150" height="320"><figcaption>4300 ms · reset</figcaption></figure></div>
+  </section>
+</main>
+</body>
+</html>
