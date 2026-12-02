@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon foreground: ink a with terracotta sound arcs (Soft paper palette).
+     Source: design/logo-k2.svg (variation K2 in design/logo-concepts-4.html). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The whole mark leans 12 degrees counter-clockwise around the canvas centre. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-12">
+        <!-- Bowl of the a: ring centred at (46, 54), r 12, stroke 8. -->
+        <path
+            android:pathData="M34,54 A12,12 0 1,1 58,54 A12,12 0 1,1 34,54 Z"
+            android:strokeColor="#4A3B32"
+            android:strokeWidth="8" />
+        <!-- Stem of the a: 9 x 32 rounded bar at (53.5, 38), corner radius 4.5. -->
+        <path
+            android:fillColor="#4A3B32"
+            android:pathData="M53.5,42.5 A4.5,4.5 0 0,1 62.5,42.5 L62.5,65.5 A4.5,4.5 0 0,1 53.5,65.5 Z" />
+        <!-- Sound arcs around (46, 54), r 24 and r 31, spanning -28 to +28 degrees. -->
+        <path
+            android:pathData="M67.19,42.73 A24,24 0 0,1 67.19,65.27"
+            android:strokeColor="#B5532B"
+            android:strokeLineCap="round"
+            android:strokeWidth="4" />
+        <path
+            android:pathData="M73.37,39.45 A31,31 0 0,1 73.37,68.55"
+            android:strokeColor="#B5532B"
+            android:strokeLineCap="round"
+            android:strokeWidth="4" />
+    </group>
+</vector>
