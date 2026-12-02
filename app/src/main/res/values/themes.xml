@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Alarmin" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- The night variant is in values-night/themes.xml.
+         The window and launch screen show the Soft paper ground (ui/theme/Theme.kt), so launch has no flash. -->
+    <style name="Theme.Alarmin" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F2EDE3</item>
+        <item name="android:windowSplashScreenBackground">#F2EDE3</item>
+    </style>
 </resources>

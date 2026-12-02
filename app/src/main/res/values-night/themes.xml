@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- The dark Soft paper ground (ui/theme/Theme.kt) for the window and launch screen in night mode. -->
+    <style name="Theme.Alarmin" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1B1916</item>
+        <item name="android:windowSplashScreenBackground">#1B1916</item>
+    </style>
+</resources>
