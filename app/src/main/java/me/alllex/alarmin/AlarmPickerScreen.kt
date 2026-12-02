@@ -125,7 +125,7 @@ private val WideControlsMargin = 8.dp
 /** The gap between the time pane and the controls in the two-pane layout. */
 private val PaneGap = 28.dp
 
-/** The tallest the tiles get in the two-pane layout, as on a tablet in design/landscape-concepts.html. */
+/** The tallest the tiles get in the two-pane layout, as on a tablet. */
 private val WideMaxTileHeight = 96.dp
 
 /** The radius of the outer corners on the round side of each half of a choice grid. */
@@ -230,8 +230,8 @@ fun AlarmPickerScreen(
                 )
             }
         } else {
-            // Two panes ("Two panes", design/landscape-concepts.html, concept A): the time on the left,
-            // the grids in three columns on the right, with tiles as tall as the height allows.
+            // Two panes: the time on the left, the grids in three columns on the right,
+            // with tiles as tall as the height allows.
             val width = min(maxWidth, WideMaxWidth) - 2 * WidePadding
             val controlsHeight = maxHeight - 2 * WideControlsMargin
             val tileHeight = wideTileHeight(controlsHeight)
@@ -615,8 +615,8 @@ private fun PaperTile(
 private val SwitchBarEasing = CubicBezierEasing(0.3f, 0.7f, 0.4f, 1f)
 
 /**
- * The AM | PM switch ("Hairline segments", design/ampm-switch-concepts.html, style S5): one tile-colored track
- * split by a hairline, with the chosen half in ink and a short ink bar under it that slides across.
+ * The AM | PM switch ("Hairline segments"): one tile-colored track split by a hairline, with the chosen half
+ * in ink and a short ink bar under it that slides across.
  * Tap either half, or swipe across towards it, to choose it.
  */
 @Composable

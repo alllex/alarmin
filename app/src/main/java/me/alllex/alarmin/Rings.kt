@@ -40,8 +40,7 @@ private fun DrawScope.arcPair(
 }
 
 /**
- * The two arcs on each side of the "in 7h 25m" line, thin and barely there ("Whisper",
- * design/playful-concepts-5.html, variant C2).
+ * The two arcs on each side of the "in 7h 25m" line, thin and barely there ("Whisper").
  */
 fun DrawScope.untilArcs(color: Color, em: Float) {
     arcPair(color, em, offset = 0.0415f, radius = 0.70f, halfSweep = 42f, stroke = 0.09f, alpha = 0.22f)

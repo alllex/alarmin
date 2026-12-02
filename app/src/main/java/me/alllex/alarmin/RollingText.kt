@@ -21,9 +21,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
 /*
- * Soft roll ("Soft roll", design/digit-transitions.html, variant 4, and design/ampm-switch-concepts.html):
- * when a piece of text changes, the old text moves a third of its size out and fades with a slight blur,
- * while the new text comes in from the other side, over 170 ms.
+ * Soft roll: when a piece of text changes, the old text moves a third of its size out and fades with
+ * a slight blur, while the new text comes in from the other side, over 170 ms.
  */
 
 /** How long a soft roll lasts. */
